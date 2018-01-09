@@ -42,35 +42,43 @@
 
 ## 1.3 测试格式
 支持cpu寄存器读/写、mem读/写、mem加载（load）/转储（dump）、中断等待等7条命令。
+
 CSB_MASTER从文件input.txn中读取指令（包括一系列寄存器、存储器访问指令），脚本文件synth_tb/inp_txn_to_hexdump.pl将input.txn转成类似于指令二进制码形式input.txn.raw以供CSB_MATER_SEQ读取并执行。
 
  ![input.txn](https://github.com/wujunning2011/Learning-NVDLA-Notes/blob/master/input.txn.png)
 
 **一个input.txn的示例**
 ### 1.3.1. write_reg
-Write_reg <misc:16><addr:16><data:32>
+write_reg \<misc:16\>\<addr:16\>\<data:32\>
+
 将32位数据写入16位地址中。
+
 Bit17:1-CSB MASTER等待wr_complete或者ERROR才发出下一条读写命令;0-不等待。
+
 Bit16:1-write,0-read
 
 ### 1.3.2. read_reg
-Read_reg <misc:16><addr:16><bitmask:32><expectedData:32>
+read_reg \<misc:16\>\<addr:16\>\<bitmask:32\>\<expectedData:32\>
+
 从16位地址中读取32位数据，与期望值进行比较。轮训寄存器，轮训次数由+read_reg_poll_retries决定，默认50。
 
 
 ### 1.3.3. write_mem
-Write_mem <addr:64><bytemask:16><wdata:128>
+write_mem \<addr:64\>\<bytemask:16\>\<wdata:128\>
+
 将128位数据写入64位地址中，带16比特字节掩码。
 
 ### 1.3.4. read_mem
-read_mem <addr:64><bitmask:128><expectedData: 128>
+read_mem \<addr:64\>\<bitmask:128\>\<expectedData: 128\>
+
 与read_reg类似，轮询方式读写。
 
 ### 1.3.5. load_mem/dump_mem
-Load_mem <addr:64><num_bytes:32><string>
-Dump_mem <addr:64><num_bytes:32><sting>
-分别使用Verilog的系统调用进程$readmemh()和$writememh()完成数据直接从文件中读取或者写入。
-提升仿真速度。
+load_mem \<addr:64\>\<num_bytes:32\>\<string\>
+
+dump_mem \<addr:64\>\<num_bytes:32\>\<sting\>
+
+分别使用Verilog的系统调用进程$readmemh()和$writememh()完成数据直接从文件中读取或者写入。提升仿真速度。
 
 ### 1.3.6. wait
 四种中断方式，wait high/low/posedge/negedge dla_intr
@@ -78,3 +86,37 @@ Dump_mem <addr:64><num_bytes:32><sting>
 ## 1.4. 结束
 还有一些其他的测试参数，可以参考nvdla.org/integration_guide.html。
 
+# 2. 总线接口
+NVDLA的顶层接口包括控制总线，数据总线以及时钟复位和中断信号，比较简洁。控制总线CSB遵循简单地握手协议，而数据总线则采用简化版的AXI4.0协议。
+## 2.1. Configuration Space Bus
+控制总线CSB，即Configuration Space Bus，主要包括请求通道，读数据通道和写响应通道，包括12组信号线，具体信号线个数与所选择的AXI总线位宽有关。
+
+![CSB Signals](https://github.com/wujunning2011/Learning-NVDLA-Notes/blob/master/csb-signals.png)
+
+请求通道，Request Channel，主要完成CSB Master对NVDLA的读写操作。其支持简单的valid/ready握手协议，地址位宽固定为16比特，数据位宽固定为32比特，且不支持burst操作，各个读写命令之间相互独立，不支持乱序完成和发射。
+
+![Request Channel](https://github.com/wujunning2011/Learning-NVDLA-Notes/blob/master/request%20channel.png)
+
+读数据通道，Read Data Channel，主要返回CSB  Master读请求命令的数据，valid为高时，数据有效。也不支持乱序响应。
+
+![Read Data Channel](https://github.com/wujunning2011/Learning-NVDLA-Notes/blob/master/read%20data%20channel.png)
+
+写响应通道，Write Response Channel，也遵循valid协议，针对no-posted模式，返回写响应信号，同时也不支持乱序响应。
+
+![Write Response Channel](https://github.com/wujunning2011/Learning-NVDLA-Notes/blob/master/write%20response%20channel.png)
+
+下图是一个简单的两写两读的时序图，第二个写操作为no-posted模式。
+
+![Two-Read Two-Write](https://github.com/wujunning2011/Learning-NVDLA-Notes/blob/master/2read2write.png)
+
+## 2.2. Data Bus
+NVDLA的存储器接口比较简单，采用了简化版的AXI4.0协议，比如支持的burst类型仅为Incr类型，且burstsize也与数据位宽对齐，保持一致等。
+
+![Data Bus](https://github.com/wujunning2011/Learning-NVDLA-Notes/blob/master/dbb-sramif.png)
+
+同时为了隐藏配置NVDLA寄存器带来的延迟和增加的神经网络处理时间，NVDLA采用了ping-pong寄存器模式，在group0寄存器工作的同时，CSB Master可以配置下一层的group1寄存器。这里需要注意的是，为了简化硬件设计，NVDLA子模块间的工作时序以及启动的依赖关系，都是由软件负责，这也与TPU相类似。可见，仅流片NVDLA，是没有任何实际意义的。
+
+![Dual Register](https://github.com/wujunning2011/Learning-NVDLA-Notes/blob/master/register.png)
+
+
+# 3. 配置信息
