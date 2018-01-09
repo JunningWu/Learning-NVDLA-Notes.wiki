@@ -120,3 +120,56 @@ NVDLA的存储器接口比较简单，采用了简化版的AXI4.0协议，比如
 
 
 # 3. 配置信息
+NVDLA的硬件参数列表，用户可以通过合理设置在面积、功耗和性能之间取得最佳组合。
+
+| 序号          | 名称           | 可选项         | 备注 | 
+| ------------- |:-------------:|:-------------:| -----:|
+|001|Data Type |	B/int4/int8/int16/int32/fp16/fp32/fp64	| 功能模块支持的数据类型|
+|002|Input image memory formats	|Planar images/semi-planar images/other format	| | |
+|003|Weight compression	| 
+|004|Winograd convolution|		
+|005|Batched convolution|
+|006|Convolution buffer size|bank-num:2-32,bank-size:4KiB-8KiB|
+|007|MAC array size|C:8-64;K:4-64	
+|008|Second memory interface|SRAM接口
+|009|Non-linear activation functions|非线性函数，LUT实现|
+|010|Activation engine size|每拍输出个数1-16
+|011|Bridge DMA engine|
+|012|Data reshape engine|	
+|013|Pooling engine size|1-4
+|014|Pooling engine presence|
+|015|Local response normalization engine presence|		
+|016|Local response normalization engine size |	每拍输出1-4	
+|017|Memory interface bit width	|
+|018|Memory read latency tolerance|	
+
+NVDLA的配置寄存器需要256KiB的MMIO地址空间。CSB接口的起始地址（在系统实现的时候需要加上基地址，此处为偏移地址）为0x0000_0000，每个子模块的配置寄存器地址4KiB对齐。其中，CBUF没有配置寄存器。
+
+对于某些配置，可能不包括一些子模块，诸如SDP、PDP、CDP等，其配置寄存器的地址空间则处于保留状态，且不能访问。
+
+|DLA Sub-unit|Start Address|End Address	| Size（KiB）|
+|------------- |:-------------:|:-------------:| -----:|
+|GLB|0x0000_0000|0x0000_0FFF|4|
+|Reserved|0x0000_1000|0x0000_1FFF|4|
+|MCIF|0x0000_2000|0x0000_2FFF|4|
+|CVIF|0x0000_3000|0x0000_3FFF|4|
+|BDMA|0x0000_4000|0x0000_4FFF|4|
+|CDMA|0x0000_5000|0x0000_5FFF|4|
+|CSC|0x0000_6000|0x0000_6FFF|4|
+|CMAC_A|0x0000_7000|0x0000_7FFF|4|
+|CMAC_B|0x0000_8000|0x0000_8FFF|4|
+|CACC|0x0000_9000|0x0000_9FFF|4|
+|SDP(RDMA)|0x0000_A000|0x0000_AFFF|4|
+|SDP|0x0000_B000|0x0000_BFFF|4|
+|PDP(RDMA)|0x0000_C000|0x0000_CFFF|4|
+|PDP|0x0000_D000|0x0000_DFFF|4|
+|CDP(RDMA)|0x0000_E000|0x0000_EFFF|4|
+|CDP|0x0000_F000|0x0000_FFFF|4|
+|RUBIK|0x0001_0000|0x0001_0FFF|4|
+|Reserved|0x0001_1000|0x0003_FFFF|188|
+
+
+## 3.1 CDMA配置寄存器
+
+
+
