@@ -1,6 +1,9 @@
 # **目录**
 
-0.
+0.[先验知识](https://github.com/wujunning2011/Learning-NVDLA-Notes/wiki/Learning-NVDLA-Notes-by-Junning#0-%E5%85%88%E9%AA%8C%E7%9F%A5%E8%AF%86)
+
+
+
 
 
 
