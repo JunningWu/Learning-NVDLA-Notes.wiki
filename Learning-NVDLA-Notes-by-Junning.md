@@ -317,20 +317,58 @@ UMD是main interface to the application，**loads loadable**可执行文件，�
 
 UMD和KMD都将功能分离出了一个可移植层，用来处理与硬件参数和操作系统关联性较强的操作。UMD的可移植层，其功能主要为可移植层communicate with KMD & OS dependent；implements functions to access NVDLA device；allocate DMA memory；submit task to low level driver。
 
-* uint32_t dla_reg_read(void *driver_context, uint32_t addr)
-* void dla_reg_write(void *driver_context, uint32_t addr, uint32_t reg)
-* int32_t dla_read_dma_address(struct dla_task_desc *task_desc, int16_t index, void *dst)
-* int32_t dla_read_cpu_address(struct dla_task_desc *task_desc, int16_t index, void *dst)
-* int32_t dla_data_read(void *driver_context, void *task_data, uint64_t src, void *dst, uint32_t size, uint64_t offset)
-* int32_t dla_data_write(void *driver_context, void *task_data, void *src, uint64_t dst, uint32_t size, uint64_t offset)
-* int32_t dla_get_dma_address(void *driver_context, void *task_data, int16_t index, void *dst_ptr, uint32_t destination)
-* int64_t dla_get_time_us(void)
-* void *dla_memset(void *src, int ch, uint64_t len)
-* void *dla_memcpy(void *dest, const void *src, uint64_t len)
-* void dla_debug(const char *str, ...)
-* void dla_info(const char *str, ...)
-* void dla_warn(const char *str, ...)
-* void dla_error(const char *str, ...)
+**Nv数据类型：Error/DlaHeap/DlaMemDesc/DlaTask**
+
+**NvError**
+
+Enum for error codes
+
+**NvDlaHeap**
+
+Memory heap to allocate memory, NVDLA supports two memory interfaces. Generally these interfaces are connected to DRAM (System memory) and internal SRAM. KMD can maintain separate heaps for allocation depending on memory type.
+
+**NvDlaMemDesc**
+
+Memory descriptor, it includes memory handle and buffer size.
+
+**NvDlaTask**
+
+DLA task structure. Runtime driver populates it using information from loadable and is used by portability layer to submit inference task to KMD in an implementation define manner.
+
+**UMD可移植层的API**
+
+* **NvError NvDlaInitialize(void **session_handle)**
+
+* This API should initialize session for portability layer which may include allocating some structure required to maintain information such such device context, file descriptors. This function can be empty.
+
+* **void NvDlaDestroy(void *session_handle)**
+
+* Release all session resources
+
+* **NvError NvDlaOpen(void *session_handle, NvU32 instance, void **device_handle)**
+
+* This API should open DLA device instance. .
+
+* **void NvDlaClose(void *session_handle, void *device_handle)**
+
+* Close DLA device instance
+
+* **NvError NvDlaSubmit(void *session_handle, void *device_handle, NvDlaTask *tasks, NvU32 num_tasks)**
+
+* Submit inference task to KMD
+
+* **NvError NvDlaAllocMem(void *session_handle, void *device_handle, void **mem_handle, void **pData, NvU32 size, NvDlaHeap heap)**
+
+* Allocate, pin and map DLA engine accessible memory. For example, in case of systems where DLA is behind IOMMU then this call should ensure that IOMMU mappings are created for this memory. In case of Linux, internal implementation can use readily available frameworks such as ION for this.
+
+* **NvError NvDlaFreeMem(void *session_handle, void *device_handle, void *mem_handle, void *pData, NvU32 size)**
+
+* Free DMA memory allocated using NvDlaAllocMem()
+
+* **void NvDlaDebugPrintf(const char *format, ...)**
+
+* Outputs a message to the debugging console, if present.
+
 
 ### 4.2.2 KMD
 
@@ -380,6 +418,21 @@ updating dependency counts, handling events and programming hardware layers；co
 **可移植层Portability Layer**
 
 OS services；memory allocation, read/write IO registers, interrupt notifications
+
+* uint32_t dla_reg_read(void *driver_context, uint32_t addr)
+* void dla_reg_write(void *driver_context, uint32_t addr, uint32_t reg)
+* int32_t dla_read_dma_address(struct dla_task_desc *task_desc, int16_t index, void *dst)
+* int32_t dla_read_cpu_address(struct dla_task_desc *task_desc, int16_t index, void *dst)
+* int32_t dla_data_read(void *driver_context, void *task_data, uint64_t src, void *dst, uint32_t size, uint64_t offset)
+* int32_t dla_data_write(void *driver_context, void *task_data, void *src, uint64_t dst, uint32_t size, uint64_t offset)
+* int32_t dla_get_dma_address(void *driver_context, void *task_data, int16_t index, void *dst_ptr, uint32_t destination)
+* int64_t dla_get_time_us(void)
+* void *dla_memset(void *src, int ch, uint64_t len)
+* void *dla_memcpy(void *dest, const void *src, uint64_t len)
+* void dla_debug(const char *str, ...)
+* void dla_info(const char *str, ...)
+* void dla_warn(const char *str, ...)
+* void dla_error(const char *str, ...)
 
 **4.1这一小节主要是根据官方说明文档进行概况，也都是个人的初步理解和认识，具体还需要以官方文本为准。**
 
