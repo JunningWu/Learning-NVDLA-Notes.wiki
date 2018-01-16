@@ -6,6 +6,10 @@
 
 2.[总线接口](https://github.com/wujunning2011/Learning-NVDLA-Notes/wiki/Learning-NVDLA-Notes-by-Junning#2-%E6%80%BB%E7%BA%BF%E6%8E%A5%E5%8F%A3)
 
+3.[配置信息](https://github.com/wujunning2011/Learning-NVDLA-Notes/wiki/Learning-NVDLA-Notes-by-Junning#3-%E9%85%8D%E7%BD%AE%E4%BF%A1%E6%81%AF)
+
+
+
 
 ![RoadMap of NVDLA](https://github.com/wujunning2011/Learning-NVDLA-Notes/blob/master/NVDLA%20RoadMap.png)
 
