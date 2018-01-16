@@ -8,7 +8,7 @@
 
 3.[配置信息](https://github.com/wujunning2011/Learning-NVDLA-Notes/wiki/Learning-NVDLA-Notes-by-Junning#3-%E9%85%8D%E7%BD%AE%E4%BF%A1%E6%81%AF)
 
-
+4.[软件栈Software Stack](https://github.com/wujunning2011/Learning-NVDLA-Notes/wiki/Learning-NVDLA-Notes-by-Junning#4-%E8%BD%AF%E4%BB%B6%E6%A0%88software-stack)
 
 
 ![RoadMap of NVDLA](https://github.com/wujunning2011/Learning-NVDLA-Notes/blob/master/NVDLA%20RoadMap.png)
@@ -267,53 +267,53 @@ UMD是main interface to the application，**loads loadable**可执行文件，�
 
 **UMD的API包括一些基本的逻辑操作：**
 
-**1. Create NVDLA runtime instance**
+* **1. Create NVDLA runtime instance**
 
-IRuntime *nvdla::createRuntime()
+* IRuntime *nvdla::createRuntime()
 
-**2. Get NVDLA device information**
+* **2. Get NVDLA device information**
 
-NvU16 nvdla::IRuntime::getMaxDevices()
+* NvU16 nvdla::IRuntime::getMaxDevices()
 
-NvU16 nvdla::IRuntime::getNumDevices()
+* NvU16 nvdla::IRuntime::getNumDevices()
 
-**3. Load network data**
+* **3. Load network data**
 
-NvError nvdla::IRuntime::load(const NvU8 *buf, int instance)
+* NvError nvdla::IRuntime::load(const NvU8 *buf, int instance)
 
-**4. Get input and output tensors information**
+* **4. Get input and output tensors information**
 
-NvError nvdla::IRuntime::getNumInputTensors(int *input_tensors)
+* NvError nvdla::IRuntime::getNumInputTensors(int *input_tensors)
 
-NvError nvdla::IRuntime::getInputTensorDesc(int id, NvDlaTensor *tensors)
+* NvError nvdla::IRuntime::getInputTensorDesc(int id, NvDlaTensor *tensors)
 
-NvError nvdla::IRuntime::getNumOutputTensors(int *output_tensors)
+* NvError nvdla::IRuntime::getNumOutputTensors(int *output_tensors)
 
-NvError nvdla::IRuntime::getOutputTensorDesc(int id, NvDlaTensor *tensors)
+* NvError nvdla::IRuntime::getOutputTensorDesc(int id, NvDlaTensor *tensors)
 
-**5. Update input and output tensors information**
+* **5. Update input and output tensors information**
 
-NvError nvdla::IRuntime::setInputTensorDesc(int id, const NvDlaTensor *tensors)
+* NvError nvdla::IRuntime::setInputTensorDesc(int id, const NvDlaTensor *tensors)
 
-NvError nvdla::IRuntime::setOutputTensorDesc(int id, const NvDlaTensor *tensors)
+* NvError nvdla::IRuntime::setOutputTensorDesc(int id, const NvDlaTensor *tensors)
 
-**6. Allocate memory for input and output tensors**
+* **6. Allocate memory for input and output tensors**
 
-NvDlaError allocateSystemMemory(void **h_mem, NvU64 size, void **pData)
+* NvDlaError allocateSystemMemory(void **h_mem, NvU64 size, void **pData)
 
-**7. Bind memory handle with tensor**
+* **7. Bind memory handle with tensor**
 
-NvError nvdla::IRuntime::bindInputTensor(int id, void *hMem)
+* NvError nvdla::IRuntime::bindInputTensor(int id, void *hMem)
 
-NvError nvdla::IRuntime::bindOutputTensor(int id, void *hMem)
+* NvError nvdla::IRuntime::bindOutputTensor(int id, void *hMem)
 
-**8. Submit task for inference**
+* **8. Submit task for inference**
 
-NvError nvdla::IRuntime::submit()
+* NvError nvdla::IRuntime::submit()
 
-**9. Unload network resources**
+* **9. Unload network resources**
 
-NvError nvdla::IRuntime::unload(int instance)
+* NvError nvdla::IRuntime::unload(int instance)
 
 UMD和KMD都将功能分离出了一个可移植层，用来处理与硬件参数和操作系统关联性较强的操作。UMD的可移植层，其功能主要为可移植层communicate with KMD & OS dependent；implements functions to access NVDLA device；allocate DMA memory；submit task to low level driver。
 
@@ -350,27 +350,27 @@ UMD和KMD都将功能分离出了一个可移植层，用来处理与硬件参�
 
 **KMD执行顺序（API）**
 
-**1. Register driver with firmware during probe**
+* **1. Register driver with firmware during probe**
 
-int32_t dla_register_driver(void **engine_context, void *driver_context)
+* int32_t dla_register_driver(void **engine_context, void *driver_context)
 
-**2. Driver submits task information for execution**
+* **2. Driver submits task information for execution**
 
-int32_t dla_execute_task(void *engine_context, void *task_data)
+* int32_t dla_execute_task(void *engine_context, void *task_data)
 
-**3. Firmware programs hardware layer**
+* **3. Firmware programs hardware layer**
 
-**4. Interrupt received from hardware**
+* **4. Interrupt received from hardware**
 
-int32_t dla_isr_handler(void *engine_context)
+* int32_t dla_isr_handler(void *engine_context)
 
-**5. Bottom half caller to process events after interrupt**
+* **5. Bottom half caller to process events after interrupt**
 
-int32_t dla_process_events(void *engine_context, uint32_t *task_complete)
+* int32_t dla_process_events(void *engine_context, uint32_t *task_complete)
 
-**6. Clean task and engine state**
+* **6. Clean task and engine state**
 
-void dla_clear_task(void *engine_context)
+* void dla_clear_task(void *engine_context)
 
 
 **Core Engine Interface**
