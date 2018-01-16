@@ -193,4 +193,159 @@ NVDLA的配置寄存器需要256KiB的MMIO地址空间。CSB接口的起始地�
 ## 3.1 CDMA配置寄存器
 
 
+# 4. 软件栈Software Stack
+
+## 4.1 编译器和运行时环境介绍
+
+NVDLA的软件栈包括神经网络模型解析器和运行时环境两部分，目前本段文章编辑阶段（2018-1-16），nvdla_sw的仓库结构如下所示。
+
+![NVDLA SW Github](https://github.com/wujunning2011/Learning-NVDLA-Notes/blob/master/nvdla%20sw%20github.png)
+
+目前官方提供的都是二进制文件，且编译器只针对nv_full代码和Caffe，后续可能会支持TensorFlow等其他框架，而且根据线路图，会公开相关的源代码。
+
+![NVDLA SW Arch](https://github.com/wujunning2011/Learning-NVDLA-Notes/blob/master/nvdla%20sw%20arch.png)
+
+**./nvdla_compiler** [-options] –prototxt <prototxt_file> –caffemodel <caffemodel_file> -o <outputpath>
+
+**./nvdla_runtime** [-options] --loadable <loadable_file>
+
+where options include:
+
+-h print this help message
+
+-s launch test in server mode
+
+--loadable <loadable_file>
+
+--image <image_file>
+
+--imgshift <shift_value>
+
+--imgscale <scale_value>
+
+--imgpower <power_value>
+
+--softmax
+
+### 4.1.1 编译器-Parser
+
+* NVDLA的前端编译器包括解析器和编译器，解析器是relatively simple tool to parse pre-trained models reads a pre-trained Caffe model，creates a suitable representation of the network as a set of layers。
+* TensorFlow, Theano, etc（需要改进）
+* detect malformed networks with breaks/loops
+* corrupt trained data whose layout doesn’t fit well
+
+
+### 4.1.2 编译器-Compiler
+
+* 编译器-Compiler，takes the Parser’s output as its input，converts it into a set of hardware layers；
+* a directed graph，nodes representing the network operations（节点），edges representing the intermediate tensors between the operations（边）
+* responsible to determine memory requirements for that layer（存储需求）
+* responsible for quantizing higher precision trained models into lower precisions（精度）
+* determining memory allocations for the quantized weights during inferencing（分配）
+
+## 4.2 运行时环境
+
+NVDLA的运行时环境包括两部分组成，UMD和KMD，分别负责与用户应用程序和Linux内核交互。
+
+**each compiled “layer” in software is loadable on a functional block**
+* dependencies on other layers
+* buffers that it uses for inputs and outputs in memory
+* specific configuration of each functional block used for its execution
+* linked together through a dependency graph
+* format of an NVDLA Loadable is standardized across compiler implementations and UMD implementations
+* Both the UMD stack and the KMD stack exist as defined APIs, wrapped with a system portability layer
+
+### 4.2.1 UMD
+
+UMD是main interface to the application，**loads loadable**可执行文件，且**submits inference jobs** to the KMD。
+**UMD的主要任务**
+* processing loadable images, 
+* binding input and output tensors to memory locations
+* submitting inference jobs to KMD
+
+**DLA task**：It implements functions to process loadable buffer passed from application , allocate memory for tensors and intermediate buffers, prepare synchronization points, submit inference job to KMD。
+
+**UMD的API包括一些基本的逻辑操作：**
+**1. Create NVDLA runtime instance**
+IRuntime *nvdla::createRuntime()
+**2. Get NVDLA device information**
+NvU16 nvdla::IRuntime::getMaxDevices()
+NvU16 nvdla::IRuntime::getNumDevices()
+**3. Load network data**
+NvError nvdla::IRuntime::load(const NvU8 *buf, int instance)
+**4. Get input and output tensors information**
+NvError nvdla::IRuntime::getNumInputTensors(int *input_tensors)
+NvError nvdla::IRuntime::getInputTensorDesc(int id, NvDlaTensor *tensors)
+NvError nvdla::IRuntime::getNumOutputTensors(int *output_tensors)
+NvError nvdla::IRuntime::getOutputTensorDesc(int id, NvDlaTensor *tensors)
+**5. Update input and output tensors information**
+NvError nvdla::IRuntime::setInputTensorDesc(int id, const NvDlaTensor *tensors)
+NvError nvdla::IRuntime::setOutputTensorDesc(int id, const NvDlaTensor *tensors)
+**6. Allocate memory for input and output tensors**
+NvDlaError allocateSystemMemory(void **h_mem, NvU64 size, void **pData)
+**7. Bind memory handle with tensor**
+NvError nvdla::IRuntime::bindInputTensor(int id, void *hMem)
+NvError nvdla::IRuntime::bindOutputTensor(int id, void *hMem)
+**8. Submit task for inference**
+NvError nvdla::IRuntime::submit()
+**9. Unload network resources**
+NvError nvdla::IRuntime::unload(int instance)
+
+UMD和KMD都将功能分离出了一个可移植层，用来处理与硬件参数和操作系统关联性较强的操作。UMD的可移植层，其功能主要为可移植层communicate with KMD & OS dependent；implements functions to access NVDLA device；allocate DMA memory；submit task to low level driver。
+
+* uint32_t dla_reg_read(void *driver_context, uint32_t addr)
+* void dla_reg_write(void *driver_context, uint32_t addr, uint32_t reg)
+* int32_t dla_read_dma_address(struct dla_task_desc *task_desc, int16_t index, void *dst)
+* int32_t dla_read_cpu_address(struct dla_task_desc *task_desc, int16_t index, void *dst)
+* int32_t dla_data_read(void *driver_context, void *task_data, uint64_t src, void *dst, uint32_t size, uint64_t offset)
+* int32_t dla_data_write(void *driver_context, void *task_data, void *src, uint64_t dst, uint32_t size, uint64_t offset)
+* int32_t dla_get_dma_address(void *driver_context, void *task_data, int16_t index, void *dst_ptr, uint32_t destination)
+* int64_t dla_get_time_us(void)
+* void *dla_memset(void *src, int ch, uint64_t len)
+* void *dla_memcpy(void *dest, const void *src, uint64_t len)
+* void dla_debug(const char *str, ...)
+* void dla_info(const char *str, ...)
+* void dla_warn(const char *str, ...)
+* void dla_error(const char *str, ...)
+
+### 4.2.2 KMD
+
+**kernel mode driver and engine scheduler**，scheduling the compiled network on NVDLA，programming the NVDLA registers to configure each functional block。
+
+**KMD的主要任务**
+* receives an inference job in memory
+* selects from multiple available jobs for execution 
+* submits to the core engine scheduler
+
+**core engine scheduler - dependency graph**
+* handling interrupts from NVDLA 
+* scheduling layers on each individual functional block
+* updating any dependencies based upon the completion of the layer
+
+![KMD Core Engine Scheduler](https://github.com/wujunning2011/Learning-NVDLA-Notes/blob/master/kmd%20core%20engine%20scheduler.png)
+
+**KMD执行顺序（API）**
+**1. Register driver with firmware during probe**
+int32_t dla_register_driver(void **engine_context, void *driver_context)
+**2. Driver submits task information for execution**
+int32_t dla_execute_task(void *engine_context, void *task_data)
+**3. Firmware programs hardware layer**
+**4. Interrupt received from hardware**
+int32_t dla_isr_handler(void *engine_context)
+**5. Bottom half caller to process events after interrupt**
+int32_t dla_process_events(void *engine_context, uint32_t *task_complete)
+**6. Clean task and engine state**
+void dla_clear_task(void *engine_context)
+
+**Core Engine Interface**
+
+updating dependency counts, handling events and programming hardware layers；core module of DLA software and portable across different OS。
+
+**可移植层Portability Layer**
+
+OS services；memory allocation, read/write IO registers, interrupt notifications
+
+**4.1这一小节主要是根据官方说明文档进行概况，也都是个人的初步理解和认识，具体还需要以官方文本为准。**
+
+
 
