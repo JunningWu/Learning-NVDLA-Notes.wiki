@@ -16,11 +16,28 @@
 **RoadMap of NVDLA**
 
 # 0 先验知识
-如果你对神经网络不熟悉，或者初次接触神经网络，那么这篇教程会是一个很好的入门资料。
+## **如果你对神经网络不熟悉，或者初次接触神经网络，那么这篇教程会是一个很好的入门资料。**
 
 1.[深度学习初学者了解CNN卷积神经网络的黄金指南](https://www.toutiao.com/i6487345209884541454/)
 
 2.[深度学习初学者了解CNN卷积神经网络的黄金指南（第二部分）](http://toutiao.com/item/6488432544835437069/)
+
+## **还有一些在学习NVDLA过程中，可能会遇到的专业知识，大多数是之前没有碰到的，有的是工具，有的是内核程序。这里列出来，共参考。**
+
+### GEM/DRM
+
+GEM：GEM stands for Graphics Execution Manager and is a generic DRM memory-management framework in the kernel, that is used by many different drivers. Gem is designed to manage graphics memory, control access to the graphics device execution context and handle essentially NUMA environment unique to modern graphics hardware. Gem allows multiple applications to share graphics device resources without the need to constantly reload the entire graphics card. Data may be shared between multiple applications with gem ensuring that the correct memory synchronization occurs.
+
+Read more at: https://www.commandlinux.com/man-page/man7/drm-gem.7.html
+
+### Google Protocol Buffer
+
+Google Protocol Buffer( 简称 Protobuf) 是 Google 公司内部的混合语言数据标准，目前已经正在使用的有超过 48,162 种报文格式定义和超过 12,183 个 .proto 文件。他们用于 RPC 系统和持续数据存储系统。
+
+Protocol Buffers 是一种轻便高效的结构化数据存储格式，可以用于结构化数据串行化，或者说序列化。它很适合做数据存储或 RPC 数据交换格式。可用于通讯协议、数据存储等领域的语言无关、平台无关、可扩展的序列化结构数据格式。目前提供了 C++、Java、Python 三种语言的 API。
+
+Google Protocol Buffer 的使用和原理[IBM的教程](https://www.ibm.com/developerworks/cn/linux/l-cn-gpb/index.html)
+
 
 
 # 1 测试例介绍
