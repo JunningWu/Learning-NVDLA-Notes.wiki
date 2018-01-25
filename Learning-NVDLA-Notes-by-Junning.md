@@ -260,7 +260,7 @@ where options include:
 * responsible for quantizing higher precision trained models into lower precisions（精度）
 * determining memory allocations for the quantized weights during inferencing（分配）
 
-## 4.2 运行时环境
+### 4.1.3 运行时环境
 
 NVDLA的运行时环境包括两部分组成，UMD和KMD，分别负责与用户应用程序和Linux内核交互。
 
@@ -272,7 +272,7 @@ NVDLA的运行时环境包括两部分组成，UMD和KMD，分别负责与用户
 * format of an NVDLA Loadable is standardized across compiler implementations and UMD implementations
 * Both the UMD stack and the KMD stack exist as defined APIs, wrapped with a system portability layer
 
-### 4.2.1 UMD
+### 4.1.4 UMD
 
 UMD是main interface to the application，**loads loadable**可执行文件，且**submits inference jobs** to the KMD。
 **UMD的主要任务**
@@ -387,7 +387,7 @@ DLA task structure. Runtime driver populates it using information from loadable 
 * Outputs a message to the debugging console, if present.
 
 
-### 4.2.2 KMD
+### 4.1.5 KMD
 
 **kernel mode driver and engine scheduler**，scheduling the compiled network on NVDLA，programming the NVDLA registers to configure each functional block。
 
@@ -452,6 +452,102 @@ OS services；memory allocation, read/write IO registers, interrupt notification
 * void dla_error(const char *str, ...)
 
 **4.1这一小节主要是根据官方说明文档进行概况，也都是个人的初步理解和认识，具体还需要以官方文本为准。**
+
+## 4.2 NVDLA数据结构介绍
+
+NVDLA的软件栈中存在很多特殊的数据结构，这对理解整个软件工作极为重要，需要花费不少精力去学习和理解，而且很多结构和知识涉及到Linux内核的设计。
+
+### 4.2.1 dla_processor
+
+![dla_engine](https://github.com/JunningWu/Learning-NVDLA-Notes/blob/master/dla_processor/dla_engine.png)
+
+结构体dla_processor是结构体dla_engine的成员，processor在NVDLA中存在六种类型，分别是BDMA，CONV，SDP，PDP，CDP和RUBIK，每个处理器都自己独特的操作，即Operation或者HW层，简称OP，这些基本的操作构成了网络Network。NVDLA存在两组寄存器组，因此在软件层面，类似于多线程，也存在两组Processor_group。
+
+![dla_processor_code](https://github.com/JunningWu/Learning-NVDLA-Notes/blob/master/dla_processor/dla_processor_code.png)
+
+![dla_processor](https://github.com/JunningWu/Learning-NVDLA-Notes/blob/master/dla_processor/dla_processor.png)
+ 
+结构体dla_processor的定义是所有processor共用的，包括名称，操作类型以及一些索引，还包括称为dla_common_op_desc的共性操作。当然也包括一些子函数，如is_ready，enable，program等，在例化的时候根据不同的processor，会存在不同的操作。
+首先是结构体dla_common_op_desc，包括索引，操作类型以及依赖计数等信息，其成员结构体dla_comsumer则包括依赖关系的索引/事件以及资源等地址信息。
+ 
+![dla_common_op_desc_code](https://github.com/JunningWu/Learning-NVDLA-Notes/blob/master/dla_processor/dla_common_op_desc_code.png)
+
+![dla_consumer](https://github.com/JunningWu/Learning-NVDLA-Notes/blob/master/dla_processor/dla_consumer.png)
+ 
+其次是结构体dla_processor_group，除了包括一些索引和标识之外，成员dla_operation_container和dla_surface_container囊括了每个处理器Processer的操作描述和相关数据信息，这些信息与具体的处理器功能息息相关，例如BDMA相关的信息包括传输次数以及传输的源和目的介质类型等。具体相关信息，会在后面内容进行详细介绍。
+ 
+ ![dla_processor_group_code](https://github.com/JunningWu/Learning-NVDLA-Notes/blob/master/dla_processor/dla_processor_group_code.png)
+
+![dla_surface_container_code](https://github.com/JunningWu/Learning-NVDLA-Notes/blob/master/dla_processor/dla_surface_container_code.png)
+
+![dla_operation_container_code](https://github.com/JunningWu/Learning-NVDLA-Notes/blob/master/dla_processor/dla_operation_container_code.png)
+ 
+第三是结构体dla_stat_container，该结构体包含处理器的一些状态信息，例如BDMA的读写stall信息等。
+
+![dla_stat_container_code](https://github.com/JunningWu/Learning-NVDLA-Notes/blob/master/dla_processor/dla_stat_container_code.png)
+
+最后就是一组处理器相关的子函数。这些子函数都是在/nvdla-sw/kmd/firmware目录下各自处理器的源文件中定义，而在例化的时候进行链接。这里给出BDMA的示意图。其他几个处理器的例化信息可以查看文件/nvdla-sw/kmd/firmware/engine_data.c。
+ 
+
+## 4.3 不同的软件执行流程
+
+这一章节主要介绍NVDLA软件不同的工作流程，比如task是如何提交的，软件栈的各个功能模块是如果串联起来的。
+
+### 4.3.1 从main()函数到NvDlaSubmit再到nvdla_submit
+
+为了更好地理解一个用CAFFE框架实现的神经网络，例如LeNet-5，从prototxt到可执行文件loadable，再到由驱动程序将任务划分并提交给NVDLA硬件执行的数据流程，我们从应用程序的入口main()函数开始，一步步追踪数据流向，理解程序执行的过程，以及NVDLA工作的方式。
+
+![main](https://github.com/JunningWu/Learning-NVDLA-Notes/blob/master/dla_submit/main.png)
+
+main()函数是用户应用程序的入口，也是nvdla_runtime执行的开始。如上图所示，主要根据用户输入选项，选择工作于何种模式；在执行结束的时候，如果Success，则会调用NvDlaBDebugPrintf打印输出“Testpass”字样。当然，除了工作模式选择之外，main()函数的主要功能是获取用户的输入选项，这包括模式选择，可执行文件loadable的路径，输入图像，以及对图像进行的诸如旋转/伸缩/放大等操作，以及是否进行softmax。可以说，main()函数还是相对来说比较简单。
+
+![main help](https://github.com/JunningWu/Learning-NVDLA-Notes/blob/master/dla_submit/main_help.png)
+
+我们先选择launchTest分支进行介绍，server模式等后面再叙述。launchTest()函数主要对输入信息进行预处理，存放在结构体TestInfo中，以便run()函数调用。同时，launchTest()函数还会调用testSetup()函数，对测试环境进行设置。设置完成以后，就通过run()函数调用来执行推理的过程。
+
+![lanchTest](https://github.com/JunningWu/Learning-NVDLA-Notes/blob/master/dla_submit/lanchTest.png)
+
+那么我们再来看看testSetup()函数，这个函数的功能更为简单，就是判断是否存在输入路径和图像路径，判断输入数据是否有效，正如代码的注释中所述。这里调用了NvDlaStat()函数，具体代码和功能可参考源程序文件sw-master\umd\port\linux\nvdla_os.c。
+
+![testSetup](https://github.com/JunningWu/Learning-NVDLA-Notes/blob/master/dla_submit/testSetup.png)
+ 
+接下来就是重头戏run()函数了。在这个函数中，就能够看到nvdla_runtime执行的时候输出的第一条打印信息“creating new runtime context...”。run()函数首先调用nvdla::createRuntime()函数进行运行时环境的创建工作，之后根据工作模式，选择是否先读入可执行文件loadable，分别调用readLoadable()函数和loadLoadable()函数，最后调用runTest()函数，执行推理过程。
+
+![run](https://github.com/JunningWu/Learning-NVDLA-Notes/blob/master/dla_submit/run.png)
+
+那么我们就分别看看这三个函数，首先是readLoadable()函数。下图是readLoadable()函数的调用关系和代码。首先判断可执行文件loadable是否存在，然后调用NvDlaFopen()函数读入可执行文件loadable。然后经由NvDlaFstat()函数，判断文件的大小size，类型type（NvDlaFileType结构体）以及mtime（？还没理解是什么意思）。之后，再经由NvDlaStatGetSize()函数获取并判断文件大小是否为0，即判断是否是空文件。经由NvDlaFseek()函数确定从文件的什么位置开始读取数据，并调用NvDlaFread()函数，读取文件数据。如果读取文件的过程中出错，则释放缓存空间；否则判断读入数据大小和文件大小是否一致，不一致，则释放缓存空间。最后，如果都没发生错误，则将实际读入的数据输出到pData中。
+
+![readLoadable](https://github.com/JunningWu/Learning-NVDLA-Notes/blob/master/dla_submit/readLoadable.png) 
+
+![readLoadable_code](https://github.com/JunningWu/Learning-NVDLA-Notes/blob/master/dla_submit/readLoadable_code.png)
+ 
+第二个需要学习的函数是loadLoadable()。首先判断runtime是否有效。如果runtime存在且有效，则调用Runtime::load()函数，加载可执行文件，这个函数是个较为复杂且功能较多的函数，调用的子函数也较为复杂，涉及到众多的数据结构。这里只给出功能介绍，细节等后面深入学习之后再做详细介绍。load()函数首先会调用LoadableFactory::deserializeLoadable()对读入的数据做处理（具体功能和目的不详？可能后续会支持多个不同类型的文件？）并将结果存入i_loadable，之后由函数LoadableFactory::priv()处理存入loadable中。然后，由函数loadable->getTaskListEntries()，loadable->getSubmitListEntries()，loadable->getMemoryListEntries()，loadable->getAddressListEntries()，loadable->getTensorDescListEntries()获取5个参数，分别是Tasklist，Submitlist，Memorylist，Addresslist和TensorDesclist等。然后分别由函数Task()，Memory()，Address()，Submit()根据各自数据的大小，将相关信息进行抽取和分离到各自的变量中，完成load()函数的处理工作。
+
+![loadLoadable_code](https://github.com/JunningWu/Learning-NVDLA-Notes/blob/master/dla_submit/loadLoadable_code.png) 
+
+![load](https://github.com/JunningWu/Learning-NVDLA-Notes/blob/master/dla_submit/load.png)
+ 
+第三个函数就是runTest()，首先创建pInputImage和pOutputImage两个NvDlaImage类，然后依次调用setupInputBuffer()和setupOutputBuffer()两个函数对输入输出缓存进行设置，也就是对输入输出TensorDesc进行内存空间的分配和绑定，读入输入图像到缓冲区，并对输出进行预留。在读入输入图像的时候，会判断图像格式是否满足要求，并给出输入图像的维度信息。目前只支持pgm格式的图像。
+
+![runtest](https://github.com/JunningWu/Learning-NVDLA-Notes/blob/master/dla_submit/runtest.png)
+ 
+preProcessTest()函数，则会根据输入图像的三维信息，channel，height，width等，以及用户输入的选项，对像素点进行处理，主要的处理公式为powf(i->imgShift + (i->imgScalingFactor * x), i->imgPowerFactor)。
+
+![preProcessTest](https://github.com/JunningWu/Learning-NVDLA-Notes/blob/master/dla_submit/preProcessTest.png)
+ 
+预处理完成以后，就会调用runtime->submit()函数，再调用Runtime::submitInternal()函数，这个函数也是UMD API中关于任务提交的最后一层函数，函数首先判断task和submit是否为空，即是否存在可调度的任务。之后，循环依次提交任务给UMD的可移植层。在提交任务之前，首先调用getDLADeviceContext()函数，对NVDLA设备进行初始化并打开设备的文件句柄。并调用fillTaskAddressList()函数，将当前task的地址列表存入相应的地址空间以供调用。最后调用NvDlaSubmit()函数，提交任务。
+
+![submit_Internal](https://github.com/JunningWu/Learning-NVDLA-Notes/blob/master/dla_submit/submit_Internal.png)
+
+NvDlaSubmit()函数位于UMD的可移植层，其通过ioctl()系统调用，借助Linux内核程序，将任务下发给NVDLA的驱动程序KMD中，也就是nvdla_task_submit()函数，这个后面会再介绍。在这里对任务和地址列表又进行了处理，具体目的还得后续深入学习之后再进行介绍说明。ioctl(dla_device->fd, DRM_IOCTL_NVDLA_SUBMIT, &args)，这里可能需要了解DRM的原理。宏定义#define DRM_IOCTL_NVDLA_SUBMIT DRM_IOWR( DRM_COMMAND_BASE + DRM_NVDLA_SUBMIT, struct nvdla_submit_args)，来调用KMD的内核程序nvdla_submit()。
+
+![NvDlaSubmit](https://github.com/JunningWu/Learning-NVDLA-Notes/blob/master/dla_submit/NvDlaSubmit.png)
+ 
+在函数NvDlaSubmit()返回之后，DlaBuffer2DIMG()函数负责将输出结果从输出缓存中取出，postProcessTest()函数进行后处理，即是否进行软件的Softmax处理。
+
+![postProcessTest](https://github.com/JunningWu/Learning-NVDLA-Notes/blob/master/dla_submit/postProcessTest.png)
+
+至此，NVDLA的软件栈，就已经走到KMD的接口了，后面介绍KMD的nvdla_submit()函数。
 
 
 
