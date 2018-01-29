@@ -16,11 +16,17 @@
 **RoadMap of NVDLA**
 
 # 0 先验知识
-## **如果你对神经网络不熟悉，或者初次接触神经网络，那么这篇教程会是一个很好的入门资料。**
+### **如果你对神经网络不熟悉，或者初次接触神经网络，那么这篇教程会是一个很好的入门资料。**
 
 1.[深度学习初学者了解CNN卷积神经网络的黄金指南](https://www.toutiao.com/i6487345209884541454/)
 
 2.[深度学习初学者了解CNN卷积神经网络的黄金指南（第二部分）](http://toutiao.com/item/6488432544835437069/)
+
+### #Deep Learning回顾#之LeNet、AlexNet、GoogLeNet、VGG、ResNet
+[深度学习回顾【2016-8-30】](https://www.cnblogs.com/52machinelearning/p/5821591.html)
+
+### 谷歌系列 :Inception v1到v4
+[Google Inception系列【2016-11-10】](http://blog.csdn.net/yuanchheneducn/article/details/53045551)
 
 ## **还有一些在学习NVDLA过程中，可能会遇到的专业知识，大多数是之前没有碰到的，有的是工具，有的是内核程序。这里列出来，共参考。**
 
