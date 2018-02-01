@@ -5,6 +5,8 @@
 ### To COPY/DISTRIBUTED these Contents，Please include this line:
 
 {url={https://github.com/JunningWu/Learning-NVDLA-Notes},
+
   title={Learning NVDLA Notes By Junning},
+
   author={Junning Wu},
 }
