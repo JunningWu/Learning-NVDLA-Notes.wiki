@@ -556,4 +556,67 @@ NvDlaSubmit()函数位于UMD的可移植层，其通过ioctl()系统调用，借
 至此，NVDLA的软件栈，就已经走到KMD的接口了，后面介绍KMD的nvdla_submit()函数。
 
 
+### 4.3.2 NVDLA KMD Workflow（工作流程）
+
+下图是NVDLA的KMD工作流程，也就是KMD在接收到一个由UMD下发的任务以后的工作流程。
+
+![DLA KMD Workflow](https://github.com/JunningWu/Learning-NVDLA-Notes/blob/master/nvdla_submit/dla_kmd_workflow.png)
+ 
+当UMD将任务下发给KMD的时候，是通过IOCTL系统调用实现的。NVDLA作为DRM设备，接收下发的任务。而这个接口函数就是nvdla_submit()。函数首先判断接收到的任务是否为空，如果非空，则通过系统调用copy_from_user()将任务及数据从用户态拷贝到内核态，然后再由kzalloc()函数为该任务分配页表，并初始化为零，即GFP_KERNEL。用kref_init初始化内核引用计数器。然后使用nvdla_fill_task_desc()函数更新任务描述符，主要是获取任务地址数和地址列表。如果出错，则释放响应的内存空间；否则，执行函数nvdla_task_submit()来将任务下发给NVDLA设备。
+
+![nvdla_submit](https://github.com/JunningWu/Learning-NVDLA-Notes/blob/master/nvdla_submit/nvdla_submit.png)
+ 
+在nvdla_task_submit()这个函数的执行过程中，主要包括两大部分，一个就是任务的执行，即函数dla_execute_task()；另一个就是事件的处理，即函数dla_process_events()。还有最后的收尾工作，即函数dla_clear_task()。
+
+![nvdla_task_submit](https://github.com/JunningWu/Learning-NVDLA-Notes/blob/master/nvdla_submit/nvdla_task_submit.png)
+ 
+首先来看dla_execute_task()函数。根据注释，可以看出该函数执行任务调度器下发的任务，主要包括三个步骤，第一，从任务描述中获取网络的配置信息；第二，用操作列表的首部索引，使能每个处理器部件；第三，处理接收到的事件。
+
+![dla_execute_task](https://github.com/JunningWu/Learning-NVDLA-Notes/blob/master/nvdla_submit/dla_execute_task.png)
+ 
+dla_execute_task函数的第一步就是读取网络的配置信息。网络的配置信息一般都存放于DRAM中，并且包含其他配置信息的偏移量。这一步的操作比较多，这里为了说明读写的先后顺序，并且为了更容易理解，按照函数出现的先后顺序，进行介绍。<1>函数dla_read_address_list()，按照注释，将地址列表从DRAM读到DMEM中。<2>函数dla_get_dma_address()，从地址列表中将网络描述符（network descriptor）地址读出来，该地址的索引始终为0，即首地址，存放在(void *)&network_addr。<3>函数dla_data_read()，获取网络描述符，包括一个网络的所有信息，例如所有的地址索引，存放在(void *)&network。<4>函数dla_debug_network_desc()，用来判断该网络的操作数是否为0，即空操作。<5>函数dla_get_dma_address()，从地址列表中将操作描述符（operator descriptor）列表地址读出来，存放在(void *)&task->operation_desc_addr。<6>函数dla_get_dma_address()，从地址列表中将表面描述符（surface descriptor）列表地址读出来，存放在(void *)&task->surface_desc_addr。<7>函数dla_get_dma_address()，从地址列表中将依赖图（dependency graph）地址读出来，存放在(void *)&task->dependency_graph_addr。<8>函数dla_get_dma_address()，从地址列表中将LUT数据列表地址读出来，存放在(void *)&task->lut_data_addr。<9>如果使能了动态ROI模式（Dynamic ROI），则需要从地址列表中将ROI矩阵的地址读出来，存放在(void *)&task->roi_array_addr中；且将ROI矩阵的长度读出来，存放在(void *)&roi_array_length中；同时，需要判断检测到的ROI矩阵长度是否超过了网络所能处理的最大长度；最后，从地址列表中将表面地址读出来，存放在(void *)&task->surface_addr。<10>如果使能了STAT_ENABLE，则调用函数dla_get_dma_address()将状态数据的地址读出来，存放在(void *)&task->stat_data_addr。可见函数dla_read_network_config()的主要操作就是函数dla_get_dma_address()，而且存在一个目的标识，指示地址是CPU类型还是DMA类型。
+
+![read_network_config](https://github.com/JunningWu/Learning-NVDLA-Notes/blob/master/nvdla_submit/nvdla_submit_exec_config.png)
+
+dla_execute_task函数的第二步则是使能处理器部件，就是函数dla_initiate_processors()，我们还是按照函数的执行过程来介绍：<1>，首先会判断输入参数引擎engine是否有效，即是否为空。<2>不为空，则获取网络network，存入变量nw中。并判断每个操作Operation的输入参数是否正确，即输入操作数和实际操作数是否匹配。<3>如果都没问题，那么就依次调用函数dla_get_op_desc()获取操作描述符，调用函数dla_submit_operation()提交操作给处理器单元，调用函数dla_dequeue_operation()更新操作的指针使其指向下一个操作。三个步骤需要根据最大处理器单元个数即DLA_OP_NUM循环6次，也就是遍历六个处理器单元的所有操作。这三个函数的功能比较复杂，为了更好地说明问题，我们分别详细介绍这三个函数。
+ 
+![dla_submit_exec_initiate_top](https://github.com/JunningWu/Learning-NVDLA-Notes/blob/master/nvdla_submit/nvdla_submit_exec_initiate_top.png)
+
+首先就是获取操作描述符函数dla_get_op_desc()，这个函数中有个宏定义DLA_OP_CACHE_SIZE，它的值计算公式为(DLA_NUM_GROUPS * ((DLA_OP_NUM + 2) * 2))，可以算出来是（2*（6+2）*2）=32。按照惯例，还是遵循函数的执行过程。<1>首先判断描述符desc是否为空，不为空则将计算依赖图的偏移地址，并存入dep_graph_addr中。<2>计算同一个操作下描述符的个数。<3>获取操作的描述符，通过函数dla_data_read()完成，放入变量desc中。如果从DRAM中获取的操作类型和描述符中的操作类型不一致，则报错，并释放相应的内存空间。否则更新描述符desc中的index和roi_index值。<4>在for循环的最后，用断言确保Refcount在第一次访问DRAM的时候为0。
+
+![nvdla_submit_exec_initiate_get_op_desc](https://github.com/JunningWu/Learning-NVDLA-Notes/blob/master/nvdla_submit/nvdla_submit_exec_initiate_get_op_desc.png)
+ 
+其次是任务提交函数dla_submit_operation()，包括三个主要的操作函数，准备dla_prepare_operation()，编程dla_program_operation()。函数dla_submit_operation()的输入参数processor由操作类型op_type从六种处理器单元中选择。下面分别介绍prepare/program两个函数。
+
+![nvdla_submit_exec_initiate_so_code](https://github.com/JunningWu/Learning-NVDLA-Notes/blob/master/nvdla_submit/nvdla_submit_exec_initiate_so_code.png)
+ 
+准备dla_prepare_operation()函数，主要是获取空闲的处理器单元processor和一组寄存器group。首先调用函数utils_get_free_group()判断RDMA或者CDP是否空闲，如果空闲则返回消费者（consumer group）id和rdma的id。其次需要更新操作的描述符，调用函数dla_get_refcount()，主要更新index和roi_index；并且更新rdma_id。更新完成操作描述符以后，调用函数dla_read_config()获取操作描述符和表面描述符，以供计算使用。并且设置group->pending为1，且更新processor->group_status。最后调用processor->rdma_check()函数判断是否需要RDMA模块，如果需要，则更新group->rdma_id和processor->rdma_status。
+ 
+![nvdla_submit_exec_initiate_so_prepare_code](https://github.com/JunningWu/Learning-NVDLA-Notes/blob/master/nvdla_submit/nvdla_submit_exec_initiate_so_prepare_code.png)
+
+编程函数dla_program_operation()，编程函数内部会调用更多的底层驱动函数，因为需要配置NVDLA的内部寄存器，这也就涉及到之前章节中介绍到的一组子函数。例如在函数开始执行的时候，就调用processor->set_producer(group->id, group->rdma_id)函数，来进行配置。在网络最开始执行的时候，使能的处理器单元是Convolution，因此调用dla_conv_set_producer()函数，对所有子模块的产生者指针（producer pointer）进行设置；这里包括CACC_REG，CMAC_A_REG，CMAC_B_REG，CSC_REG，CDMA_REG等。然后调用函数processor->program()进行配置，这里依然以dla_conv_program()函数为例进行介绍；在函数dla_conv_program()内部，接着调用函数processor_conv_program()，会对Convolution处理器单元的配置寄存器进行配置，具体操作可参见文件github-sw\sw-master\kmd\firmware\conv.c。接着在一个循环内部借助函数dla_get_op_desc()搜索当前处理器的操作描述符，并对索引进行更新。这里还有个变量fused_parent，也会通过函数dla_get_op_desc()，进行描述更新（？？不是太明白这个变量的含义）。接着就调用函数dla_op_program()对当前任务的依赖图信息进行更新，这部分工作由函数dla_update_consumer()来完成。在函数dla_update_consumer()中，循环调用函数dla_update_dependency()来完成更新操作。在函数dla_update_dependency()内部，会依次对操作的依赖关系进行解析，当op_desc->dependency_count为0的时候，调用函数dla_enable_operation()，进行使能操作，调用函数processor->enable()，这里对于Convolution处理器单元来讲，就是函数dla_conv_enable()，分别对各个模块的D_OP_ENABLE寄存器进行使能置位。在这里有个先后逻辑的问题，如果某一个处理器单元没有被编程，那么并不会使能该模块。
+ 
+![nvdla_submit_exec_initiate_so_program_code](https://github.com/JunningWu/Learning-NVDLA-Notes/blob/master/nvdla_submit/nvdla_submit_exec_initiate_so_program_code.png)
+
+![nvdla_submit_exec_initiate_so_enable_code](https://github.com/JunningWu/Learning-NVDLA-Notes/blob/master/nvdla_submit/nvdla_submit_exec_initiate_so_enable_code.png)
+ 
+完成dla_submit_operation()函数以后，接下来就是调用函数dla_dequeue_operation()来更新操作列表的指针。在NVDLA的软件处理过程中，存在这样一个约定，会先把当前操作的所有ROI都依次处理完成，这与卷积滑窗类似，我们总是使用卷积核对整个输入特征图进行卷积操作，而所有操作都使用同样的计算资源和逻辑。可以看到在函数内部，也会调用函数dla_submit_operation()，这里就为了解决在首次调用dla_submit_operation()中存在处理器单元尚未编程的情况而推出任务提交的情况。具体执行过程，可以参考前面的介绍。
+
+![nvdla_submit_exec_initiate_do](https://github.com/JunningWu/Learning-NVDLA-Notes/blob/master/nvdla_submit/nvdla_submit_exec_initiate_do.png)
+ 
+在函数dla_initiate_processors()函数中，会循环调用6次函数dla_submit_operation()和函数dla_dequeue_operation()。接下来就进入了事件的处理过程。为了更好地说明，这里把该段代码贴出来。这里使用了一个while(1)循环，当任务执行完之后退出循环。而且利用函数wait_for_completion()来等待事件的发生，触发函数向下执行。
+
+![dla_process_events_while1](https://github.com/JunningWu/Learning-NVDLA-Notes/blob/master/nvdla_submit/dla_process_events_while1.png)
+ 
+函数dla_process_events()，当收到事件以后，内部执行一个for循环，来查询相关事件进行处理。如果存在DLA_EVENT_CDMA_WT_DONE，DLA_EVENT_CDMA_DT_DONE的时候，表示CDMA传输数据或者权值结束，需要调用函数dla_update_consumer()来更新索引信息。如果存在DLA_EVENT_OP_COMPLETED，则调用函数dla_op_completion()来生成操作完成的提示符（notification）。其他情况就清空事件，等待下一个事件到来。
+
+![dla_process_events_code](https://github.com/JunningWu/Learning-NVDLA-Notes/blob/master/nvdla_submit/dla_process_events_code.png)
+ 
+这里还需要对dla_op_completion()函数进行介绍。按照图中的序号进行介绍。<1>如果使能了STAT标识，则会调用dla_data_write()函数将状态信息写入到DRAM中。<2>调用函数dla_get_refcount()，从缓存中的op描述符列表更新计数器。<3>调用函数dla_update_consumer()更新依赖关系，这里的标识为DLA_EVENT_OP_COMPLETED。<4>调用函数dla_reset_group()，从缓存中释放掉操作描述符的内存空间。<5><6>之后会依次调用函数dla_program_operation()和函数dla_enable_operation()编程并使能另一个组的操作。<7>调用dla_dequeue_operation()函数调度当前处理器单元的下一个操作。
+
+![dla_op_completion](https://github.com/JunningWu/Learning-NVDLA-Notes/blob/master/nvdla_submit/dla_op_completion.png)
+ 
+至此，这个流程就介绍完了，里面还有很多细节的东西需要去理解消化。但是至少看完这一部分，你在进行仿真的时候，对log文件就会有初步的认识了。
+
+
 
