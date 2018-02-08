@@ -494,6 +494,33 @@ NVDLA的软件栈中存在很多特殊的数据结构，这对理解整个软件
 
 最后就是一组处理器相关的子函数。这些子函数都是在/nvdla-sw/kmd/firmware目录下各自处理器的源文件中定义，而在例化的时候进行链接。这里给出BDMA的示意图。其他几个处理器的例化信息可以查看文件/nvdla-sw/kmd/firmware/engine_data.c。
  
+### 4.2.2 nvdla_device
+
+nvdla_device结构体，是NVDLA设备的主要载体。包括9个成员。irq是与该设备绑定的IRQ中断号。ref是该设备的参考计数器，与任务序列有关。base是该设备在系统地址空间中的基地址。nvdla_lock是中断前后作为同步使用的Spinlock。drm是DRM设备的实例载体。task是当前正在执行的任务的指针，pdev是NVDLA平台设备（Platform Device）的指针。event_notifier是用来等待硬件HW完成时返回事件的载体。engine_context是由dla_engine_init函数传递过来的私有数据。
+结构体nvdla_device的引用主要存在nvdla_core_callbacks.c/nvdla_gem.c两个文件中，包括函数nvdla_submit()，函数nvdla_drm_probe()和函数nvdla_drm_remove()，函数dla_reg_write()，函数dla_reg_read()，函数dla_engine_isr()，函数dla_read_dma_address()，函数nvdla_task_submit()，函数nvdla_probe()，函数nvdla_remove()。部分函数之间存在调用关系。
+
+![nvdla_device](https://github.com/JunningWu/Learning-NVDLA-Notes/blob/master/struct/nvdla_device.png)
+
+ 
+### 4.2.3 nvdla_task
+ nvdla_task结构体是用户空间提交到KMD的任务信息载体；ref是任务的参考计数器；num_addresses是地址列表中的地址个数；nvdla_dev是NVDLA设备的指针；address_list是地址列表；file是DRM文件的实例。（在NVDIA内部应该是把NVDLA作为类似GPU的工作模式，数据交换模式采用DRM？）
+nvdla_task结构体的调用也是主要存在nvdla_core_callbacks.c/nvdla_gem.c两个文件中，包括函数nvdla_submit()，函数nvdla_fill_task_desc()，函数dla_read_dma_address()，函数dla_read_cpu_address()，函数dla_data_write()，函数dla_data_read()，函数nvdla_task_submit()。
+
+![nvdla_task](https://github.com/JunningWu/Learning-NVDLA-Notes/blob/master/struct/nvdla_task.png)
+
+nvdla_mem_handle结构体是存储器句柄的载体，存储的是任务的地址列表。handle是用户空间分配的DMA缓存句柄；offset是缓存的偏移地址，以字节索引，相对于起始地址。
+
+![nvdla_mem_handle](https://github.com/JunningWu/Learning-NVDLA-Notes/blob/master/struct/nvdla_mem_handle.png)
+
+dla_engine结构体是将任务task，网络描述符network和处理器单元processor三者结合载体，同时还包括需要处理的硬件层HWL数以及状态status和驱动上下文driver_context。
+ 
+![dla_engine](https://github.com/JunningWu/Learning-NVDLA-Notes/blob/master/struct/dla_engine.png)
+ 
+dla_task结构体存放一组地址信息，包括任务的基地址，以及dla_operation_container，dla_surface_container，dla_common_op_desc，dla_lut_param，dla_roi_desc，dla_stat_container的起始地址。还包括任务的状态信息state和数据task_data等。
+
+![dla_task](https://github.com/JunningWu/Learning-NVDLA-Notes/blob/master/struct/dla_task.png)
+
+
 
 ## 4.3 不同的软件执行流程
 
