@@ -220,6 +220,7 @@ NVDLA的配置寄存器需要256KiB的MMIO地址空间。CSB接口的起始地�
 
 CACC主要负责累加和的计算，在卷积层和全连接层的时候会用到。其配置寄存器地址空间为0x9000-0x9fff.
 
+### 3.2.1 寄存器描述
 
 Name | Address |  Bits Function | Description
 | ------------- |:-------------:|:-------------:| -----:|
@@ -238,7 +239,18 @@ D_CLIP_CFG	| 0x902c | [4:0]-clip_truncate | Number of bits to be truncated befor
 D_OUT_SATURATION| 0x9030 | -- | Output saturation count
 D_CYA | 0x9034 | ??? | ???
 
+### 3.2.2 使用示例
 
+在BVLC的model zoo中，lenet的实现是跟原始版本不一样的，在BVLC版本的Lenet中，存在四处使用CACC的地方，分别是卷积层1和卷积层2，以及全连接层1和全连接层2.对于配置寄存器中dataout相关信息的配置分别如下：
+
+ Num. | dataout_width | dataout_height | dataout_channel
+|------| :---------: | :----------:|---------:|
+1 | 0x17 | 0x17 | 0x13 
+2 | 0x7 | 0x7 | 0x31
+3 | 0x0 | 0x0 | 0x1f3
+4 | 0x0 | 0x0 | 0x9
+
+分别表示卷积层的输出为20x24x24和50x8x8，以及全连接层的输出为500x1x1和10x1x1.
 
 
 # 4. 软件栈Software Stack
