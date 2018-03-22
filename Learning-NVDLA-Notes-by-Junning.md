@@ -252,6 +252,29 @@ D_CYA | 0x9034 | ??? | ???
 
 分别表示卷积层的输出为20x24x24和50x8x8，以及全连接层的输出为500x1x1和10x1x1.
 
+## 3.3 CMAC配置寄存器
+
+NVDLA的CMAC在实现的时候，分为CMAC_A和CMAC_B，因此配置寄存器也是分为两部分。但是两部分的配置寄存器和功能都是一样的。
+
+* **CMAC_A Registers**
+
+Name | Address | Bits Function | Description
+|------|：------ ：| ：-------：| -------：|
+S_STATUS	 | 0x7000 | ---	 | Idle status of two register groups
+S_POINTER	 | 0x7004 | ---- | Pointer for CSB master and data path to access groups
+D_OP_ENABLE	 | 0x7008 | --- | Set it to 1 to kick off operation for current register group
+D_MISC_CFG	 | 0x700c |  [0]-conv_mode;[13:12]-proc_precision | Configuration of operation: convolution mode, precision, etc.
+
+
+* **CMAC_A Registers**
+
+Name | Address | Bits Function | Description
+|------|：------ ：| ：-------：| -------：|
+S_STATUS	 | 0x8000 | ---	 | Idle status of two register groups
+S_POINTER	 | 0x8004 | ---- | Pointer for CSB master and data path to access groups
+D_OP_ENABLE	 | 0x8008 | --- | Set it to 1 to kick off operation for current register group
+D_MISC_CFG	 | 0x800c |  [0]-conv_mode;[13:12]-proc_precision | Configuration of operation: convolution mode, precision, etc.
+
 
 # 4. 软件栈Software Stack
 
