@@ -256,6 +256,8 @@ D_CYA | 0x9034 | ??? | ???
 
 NVDLA的CMAC在实现的时候，分为CMAC_A和CMAC_B，因此配置寄存器也是分为两部分。但是两部分的配置寄存器和功能都是一样的。
 
+### 3.3.1 寄存器描述
+
 * **CMAC_A Registers**
 
 Name | Address | Bits Function | Description
@@ -269,11 +271,69 @@ D_MISC_CFG	 | 0x700c |  [0]-conv_mode;[13:12]-proc_precision | Configuration of 
 * **CMAC_B Registers**
 
 Name | Address | Bits Function | Description
-|------|:------:| -------:| -------:|
+|------|:------:| :-------:| -------:|
 S_STATUS	 | 0x8000 | ---	 | Idle status of two register groups
 S_POINTER	 | 0x8004 | ---- | Pointer for CSB master and data path to access groups
 D_OP_ENABLE	 | 0x8008 | --- | Set it to 1 to kick off operation for current register group
 D_MISC_CFG	 | 0x800c |  [0]-conv_mode;[13:12]-proc_precision | Configuration of operation: convolution mode, precision, etc.
+
+## 3.4 CSC配置寄存器
+
+
+### 3.4.1 寄存器描述
+
+Name | Address | Bits Function |  Description
+ |  -----|:-----: | : -------:|-------:  | 
+S_STATUS         | 0x6000	 | --- | Idle status of two register groups
+S_POINTER	 | 0x6004	 | --- | Pointer for CSB master and data path to access groups
+D_OP_ENABLE	 | 0x6008	 | --- | Set it to 1 to kick off operation for current register group
+D_MISC_CFG	 | 0x600c	 |[0]-conv_mode;[9:8]-in_precision;[13:12]-proc_precision;[16]-data_reuse;[20]-weight_reuse;[24]-skip_data_rls;[28]-skip_weight_rls  | Configuration of operation: convolution mode, precision, weight reuse, data reuse.
+D_DATAIN_FORMAT	 | 0x6010	 |[0]-datain_format  | Input data format and pixel format
+D_DATAIN_SIZE_EXT_0	 | 0x6014	 |[12:0]-datain_width_ext;[28:16]-datain_height_ext;  | Input cube’s width and height after extension
+D_DATAIN_SIZE_EXT_1	 | 0x6018	 |[12:0]-datain_channel_ext  | Input cube’s channel after extension
+D_BATCH_NUMBER	 | 0x601c	 |[4:0]-batches  | Number of batches
+D_POST_Y_EXTENSION	 | 0x6020	 |[1:0]-y_extension  | Post extension parameter for image-in
+D_ENTRY_PER_SLICE	 | 0x6024	 |[11:0]-entries  | Number of CBUF entries used for one input slice
+D_WEIGHT_FORMAT	 | 0x6028	 |[0]-weight_format  | Whether weight is compressed or not
+D_WEIGHT_SIZE_EXT_0	 | 0x602c	 |[4:0]-weight_width_ext;[20:16]-weight_height_ext  | Weight’s width and height after extension
+D_WEIGHT_SIZE_EXT_1	 | 0x6030	 |[12:0]-weight_channel_ext;[28:16]-weight_kernel  | Weight’s channel after extension and number of weight kernels
+D_WEIGHT_BYTES	 | 0x6034	 |[31:7]-weight_bytes  | Total bytes of Weight
+D_WMB_BYTES	 | 0x6038	 |[27:7]-wmb_bytes  | Total bytes of WMB
+D_DATAOUT_SIZE_0	 | 0x603c	 |[12:0]-dataout_width;[28:16]-dataout_height;  | Output cube’s width and height
+D_DATAOUT_SIZE_1	 | 0x6040	 |[12:0]-dataout_channel  | Output cube’s channel
+D_ATOMICS	 | 0x6044	 |[20:0]-atomics  | Equals to output_data_cube_width * output_data_cube_height - 1
+D_RELEASE	 | 0x6048	 |[11:0]-rls_slices  | Slices of CBUF to be released at the end of current layer
+D_CONV_STRIDE_EXT	 | 0x604c	 |[2:0]-conv_x_stride_ext;[18:16]-conv_y_stride_ext  | Convolution x stride and convolution y stride after extension
+D_DILATION_EXT	 | 0x6050	 |[4:0]-x_dilation_ext;[20:16]-y_dilation_ext  | Dilation parameter
+D_ZERO_PADDING	 | 0x6054	 |[4:0]-pad_left;[20:16]-pad_top  | Left/right/top/bottom padding size
+D_ZERO_PADDING_VALUE	 | 0x6058	 |[15:0]-pad_value  | Padding value
+D_BANK	 | 0x605c	 |[3:0]-data_bank;[19:16]-weight_bank  | Number of data banks and weight banks in CBUF
+D_PRA_CFG	 | 0x6060	 |[1:0]-pra_truncate  | PRA truncate in Winograd mode, range: 0~2
+D_CYA | 0x6064 | ---| CYA ???
+
+### 3.4.2 使用示例
+
+在BVLC的model zoo中，lenet的实现是跟原始版本不一样的，在BVLC版本的Lenet中，存在四处使用CACC的地方，分别是卷积层1和卷积层2，以及全连接层1和全连接层2。为了使得文档简洁，这里只针对conv1层中所使用的weight和datain的配置信息分别如下：
+
+ Num. | datain_width | datain_height | datain_channel
+|------|:---------:|:----------:|---------:|
+1 | 0x1b | 0x1b | 0x0 
+2 | 0xb | 0xb | 0x13
+3 | 0x3 | 0x3 | 0x31
+4 | 0x0 | 0x0 | 0x1f3
+
+
+可以看出跟CACC的输出正好是相对应的关系。
+
+ Num. | weight_width_ext | weight_height_ext | weight_channel_ext | weight_kernel
+|------|:---------:|:----------:|:----------:|---------:|
+1 | 0x4 | 0x4 | 0x0 | 0x13
+2 | 0x4 | 0x4 | 0x13 | 0x31
+3 | 0x3 | 0x3 | 0x31 | 0x1f3
+4 | 0x0 | 0x0 | 0x1f3 | 0x9
+
+
+
 
 
 # 4. 软件栈Software Stack
