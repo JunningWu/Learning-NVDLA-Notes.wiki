@@ -244,7 +244,7 @@ D_CYA | 0x9034 | ??? | ???
 在BVLC的model zoo中，lenet的实现是跟原始版本不一样的，在BVLC版本的Lenet中，存在四处使用CACC的地方，分别是卷积层1和卷积层2，以及全连接层1和全连接层2.对于配置寄存器中dataout相关信息的配置分别如下：
 
  Num. | dataout_width | dataout_height | dataout_channel
-|------| :---------: | :----------:|---------:|
+|------|:---------:|:----------:|---------:|
 1 | 0x17 | 0x17 | 0x13 
 2 | 0x7 | 0x7 | 0x31
 3 | 0x0 | 0x0 | 0x1f3
@@ -259,17 +259,17 @@ NVDLA的CMAC在实现的时候，分为CMAC_A和CMAC_B，因此配置寄存器�
 * **CMAC_A Registers**
 
 Name | Address | Bits Function | Description
-|------|：------ ：| ：-------：| -------：|
+|------|:------:|:-------:| -------:|
 S_STATUS	 | 0x7000 | ---	 | Idle status of two register groups
 S_POINTER	 | 0x7004 | ---- | Pointer for CSB master and data path to access groups
 D_OP_ENABLE	 | 0x7008 | --- | Set it to 1 to kick off operation for current register group
 D_MISC_CFG	 | 0x700c |  [0]-conv_mode;[13:12]-proc_precision | Configuration of operation: convolution mode, precision, etc.
 
 
-* **CMAC_A Registers**
+* **CMAC_B Registers**
 
 Name | Address | Bits Function | Description
-|------|：------ ：| ：-------：| -------：|
+|------|:------:| -------:| -------:|
 S_STATUS	 | 0x8000 | ---	 | Idle status of two register groups
 S_POINTER	 | 0x8004 | ---- | Pointer for CSB master and data path to access groups
 D_OP_ENABLE	 | 0x8008 | --- | Set it to 1 to kick off operation for current register group
