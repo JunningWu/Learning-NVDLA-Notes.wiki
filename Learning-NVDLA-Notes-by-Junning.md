@@ -222,6 +222,7 @@ CACC主要负责累加和的计算，在卷积层和全连接层的时候会用�
 
 
 Name | Address |  Bits Function | Description
+| ------------- |:-------------:|:-------------:| -----:|
 S_STATUS	| 0x9000 | -- | Idle status of two register groups
 S_POINTER	| 0x9004 | -- | Pointer for CSB master and data path to access groups
 D_OP_ENABLE	| 0x9008 | -- | Set it to 1 to kick off operation for current register group
