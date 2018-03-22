@@ -283,7 +283,7 @@ D_MISC_CFG	 | 0x800c |  [0]-conv_mode;[13:12]-proc_precision | Configuration of 
 ### 3.4.1 寄存器描述
 
 Name | Address | Bits Function |  Description
- |  -----|:-----: | : -------:|-------:  | 
+|------|:------:| :-------:| -------:|
 S_STATUS         | 0x6000	 | --- | Idle status of two register groups
 S_POINTER	 | 0x6004	 | --- | Pointer for CSB master and data path to access groups
 D_OP_ENABLE	 | 0x6008	 | --- | Set it to 1 to kick off operation for current register group
