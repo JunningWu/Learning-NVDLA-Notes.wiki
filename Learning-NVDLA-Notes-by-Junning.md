@@ -221,6 +221,24 @@ NVDLA的配置寄存器需要256KiB的MMIO地址空间。CSB接口的起始地�
 CACC主要负责累加和的计算，在卷积层和全连接层的时候会用到。其配置寄存器地址空间为0x9000-0x9fff.
 
 
+Name | Address |  Bits Function | Description
+S_STATUS	| 0x9000 | -- | Idle status of two register groups
+S_POINTER	| 0x9004 | -- | Pointer for CSB master and data path to access groups
+D_OP_ENABLE	| 0x9008 | -- | Set it to 1 to kick off operation for current register group
+D_MISC_CFG	| 0x900c | [0]-conv_mode;[13:12]-proc_precision | Configuration of operation: convolution mode, precision, etc.
+D_DATAOUT_SIZE_0| 0x9010 | [12:0]-dataout_width;[28:16]-dataout_height | Input cube’s width and height after extension
+D_DATAOUT_SIZE_1| 0x9014 | [12:0]-dataout_channel | Input cube’s channel after extension
+D_DATAOUT_ADDR	| 0x9018 | [31:5]-dataout_addr | Address of output cube
+D_BATCH_NUMBER	| 0x901c | [4:0]-batches | Number of batches
+D_LINE_STRIDE	| 0x9020 | [23:5]-line_stride | Line stride of output cube
+D_SURF_STRIDE	| 0x9024 | [23:5]-surf_stride | Line stride of surface cube
+D_DATAOUT_MAP	| 0x9028 | [0]-line_packed;[16]-surf_packed | Whether output cube is line packed or surface packed
+D_CLIP_CFG	| 0x902c | [4:0]-clip_truncate | Number of bits to be truncated before sending to SDP
+D_OUT_SATURATION| 0x9030 | -- | Output saturation count
+D_CYA | 0x9034 | ??? | ???
+
+
+
 
 # 4. 软件栈Software Stack
 
