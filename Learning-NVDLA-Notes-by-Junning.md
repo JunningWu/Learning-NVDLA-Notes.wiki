@@ -12,6 +12,9 @@
 
 5.[Neural Networks & Simulations](https://github.com/JunningWu/Learning-NVDLA-Notes/wiki/Learning-NVDLA-Notes-by-Junning#5-neural-networks--simulations%E7%A5%9E%E7%BB%8F%E7%BD%91%E7%BB%9C%E5%8F%8A%E5%85%B6%E4%BB%BF%E7%9C%9F)
 
+6.[Linux Kernel & Driver Development](https://github.com/JunningWu/Learning-NVDLA-Notes/wiki/6.-Linux-Kernel-&-Driver-Development)
+
+
 
 
 ![RoadMap of NVDLA](https://github.com/wujunning2011/Learning-NVDLA-Notes/blob/master/NVDLA%20RoadMap.png)
