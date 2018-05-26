@@ -286,7 +286,6 @@ FP16 Winograd | NA | NA | Adder 0~63
 
 卷积模式 | INT8 | INT16/FP16
 | ------------- |:-------------:| -----:|
-
 DC | 136Bx128 | 96Bx128
 Winograd |  544Bx32 | 384Bx32
 
