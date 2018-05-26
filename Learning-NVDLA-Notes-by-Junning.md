@@ -256,7 +256,7 @@ CACC主要负责部分和的累加计算，在卷积层和全连接层的时候�
 ![CACC](https://github.com/nvdla/doc/blob/master/doc/hw/v1/ias/ias_image21_cacc.png)
 
 如图所示，CACC包括组装单元和发送单元，还包括加法器阵列和截断饱和阵列单元，以及流量控制单元和检查模块。CACC的工作流程为：
-1. 从部分和暂存单元中进行数据预取
+1. 从部分和暂存单元（组装单元）中进行数据预取
 2. 预取完成，将部分和送入加法器阵列进行累加；如果是初次计算，则部分和为0
 3. 收集累加和
 4. 将新生产的累加和送入暂存单元
@@ -265,7 +265,34 @@ CACC主要负责部分和的累加计算，在卷积层和全连接层的时候�
 7. 将不同通道的数据送入发送单元的缓存区
 8. 将结果送入SDP单元
 
+加法器阵列包括64个INT48单元，64个INT34单元，和64个FP48单元。在不同模式，可以激活不同个数的加法器进行运算，其精确度如下表所示。
 
+Input Format | Accumulative Sum | Truncated Result
+| ------------- |:-------------:| -----:|
+INT8 | INT34 | INT32
+INT16 |  INT48 | INT32
+FP16 | FP44 (8b exponent, 38b signed decimal) | FP32 (IEEE754 standard)
+
+组装单元（即部分和暂存单元）包括4个96Bx32的SRAM单元和4个64Bx32的SRAM单元。在不同的模式下，可以组合成不同的存储位宽和深度，如下表所示。完成一次存取操作，至少需要11拍。
+
+Input Format and Mode | Activated INT48 Adders | Activated INT34 Adders | Activated FP44 Adders 
+| ------------- |:-------------:|:-------------:| -----:|
+INT8 DC/Image | Adder 0~15 | Adder 0~15 | NA 
+INT8 Winograd |Adder 0~63 | Adder 0~63 | NA
+INT16 DC/Image | Adder 0~15 | NA | NA
+INT16 Winograd | Adder 0~63 | NA | NA
+FP16 DC/Image | NA | NA | Adder 0~15
+FP16 Winograd | NA | NA | Adder 0~63
+
+卷积模式 | INT8 | INT16/FP16
+| ------------- |:-------------:| -----:|
+
+DC | 136Bx128 | 96Bx128
+Winograd |  544Bx32 | 384Bx32
+
+对于发送单元的SRAM，则就包括8个64Bx32的存储阵列。每拍可输入16-128个数据结果，而输出则固定为16个。
+
+CACC也支持Multi-Batch操作，具体可以参考官方说明文档。
 
 
 
