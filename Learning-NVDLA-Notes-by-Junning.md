@@ -329,7 +329,13 @@ D_CYA | 0x9034 | ??? | ???
 
 ## 3.3 CMAC配置寄存器
 
-NVDLA的CMAC在实现的时候，分为CMAC_A和CMAC_B，因此配置寄存器也是分为两部分。但是两部分的配置寄存器和功能都是一样的。
+NVDLA的CMAC在实现的时候，为了进行物理设计优化，分为CMAC_A和CMAC_B，因此配置寄存器也是分为两部分。但是两部分的配置寄存器和功能都是一样的。
+
+![CMAC](https://github.com/nvdla/doc/blob/master/doc/hw/v1/ias/ias_image20_cmac.png)
+
+在winograd模式下，CMAC还完成POA的操作。CMAC单元内部集成了16个相同的子模块，成为CMAC Cell。每个CMAC Cell包括64个16bit乘累加器，支持int16和FP16计算，且包括72个加法器，完成POA操作。对于int8计算，每个计算部件可以分成2个。CMAC计算单元包括7级流水。
+
+CMAC内部还包括了一个状态流水线，采用bypass模式，4拍完成输出。
 
 ### 3.3.1 寄存器描述
 
