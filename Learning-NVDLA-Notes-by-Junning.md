@@ -248,6 +248,89 @@ Total 56KB.
 
 ## 3.1 CDMA配置寄存器
 
+CDMA作为Convolution流水线的一环，从SRAM和DRAM中读取数据，并存入CBUF中。CDMA支持多种格式的数据输入，包括Pixel data /Feature data /Uncompressed/compressed weight /WMB /WGS等。CDMA具有两个读通道，AXI接口协议，分别完成数据和权值的读取。CDMA的只发出读请求，且64位对齐访问。
+
+![CDMA](http://nvdla.org/_images/ias_image17_cdma.png)
+
+在CDMA的内部，存在4个子模块，分别为CDMA_DC，CDMA_WG，CDMA_IMG和一个权值读取模块CDMA_WT，每个子模块的工作流程一样，只不过数据在存入CBUF的时候顺序不同而已；且某一时刻只有一个子模块处于工作状态。
+
+**CDMA的工作成流程大致如下**：
+* 1.检查CBUF是否有足够的剩余空间存放读取的数据
+* 2.发起读数据请求
+* 3.将数据暂存在共享存储器中
+* 4.根据配置，将数据的顺序重新摆放
+* 5.发起CBUF的写入请求
+* 6.将整理后的数据写入CBUF
+* 7.更新CBUF的相关状态寄存器，以供CDMA查阅
+
+### 3.1.1 寄存器描述
+
+Name | Address |  Bits Function | Description
+| ------------- |:-------------:|:-------------:| -----:|
+S_STATUS  | 0x5000 | [17:16]-status1;[1:0]-status0 | Idle status of two register groups
+S_POINTER | 0x5004 | [16]-consumer;[0]-producer | Pointer for CSB master and data path to access groups
+S_ARBITER | 0x5008 | [19:16]-arb_wmb;[3:0]-arb_weight | WMB and Weight share same port to access external memory.This register controls the weight factor in the arbiter.
+S_CBUF_FLUSH_STATUS | 0x500c | [0]-flush_done | Indicates whether CBUF flush is finished after reset.
+D_OP_ENABLE | 0x5010 | --- | Set it to 1 to kick off operation for current register group
+D_MISC_CFG | 0x5014 | [29]-skip_weight_rls;[24]-skip_data_rls;[20]-weight_reuse;[16]-data_reuse;[13:12]-proc_precison;[5:4]-in_precison;[0]-conv_mode |Configuration of operation: convolution mode, precision, weight reuse, data reuse.
+D_DATAIN_FORMAT | 0x5018 |[16]-pixel_sign_override;[12]-pixel_mapping;[9:8]-pixel_format;[0]-datain_format |Input data format and pixel format
+D_DATAIN_SIZE_0 | 0x501c | [28:16]-height;[12:0]-width|Input cube’s width and height
+D_DATAIN_SIZE_1 | 0x5020 | [12:0]-channel|Input cube’s channel
+D_DATAIN_SIZE_EXT_0 | 0x5024 | [28:16]-height_ext;[12:0]-width_ext | Input cube’s width and height after extension
+D_PIXEL_OFFSET | 0x5028 |[18:16]-y_offset;[4:0]-x_offset |For image-in mode, horizontal offset and vertical offset of the 1 st pixel.
+D_DAIN_RAM_TYPE | 0x502c |[0]-type |Ram type of input RAM
+D_DAIN_ADDR_HIGH_0 | 0x5030 |[31:0]-high_addr |Higher 32bits of input data address when axi araddr is 64bits
+D_DAIN_ADDR_LOW_0 | 0x5034 | [31:0]-low_addr|Lower 32bits of input data address
+D_DAIN_ADDR_HIGH_1 | 0x5038 |[31:0]-high_addr |Higher 32bits of input data address of UV plane when axi araddr is 64bits
+D_DAIN_ADDR_LOW_1 | 0x503c | [31:0]-low_addr|Lower 32bits of input data address of UV plane
+D_LINE_STRIDE | 0x5040 |[31:0]-line_stride |Line stride of input cube
+D_LINE_UV_STRIDE | 0x5044 |[31:0]-uv_stride | Line stride of input cube’s UV plane
+D_SURF_STRIDE | 0x5048 | [31:0]-surf_stride |Surface stride of input cube
+D_DAIN_MAP | 0x504c |[16]-surf_packed;[0]-line_packed |Whether input cube is line packed or surface packed
+RESERVED | 0x5050 |---|This address is reserved
+RESERVED | 0x5054 |---|This address is reserved
+D_BATCH_NUMBER | 0x5058 |[4:0]-batch_num |Number of batches
+D_BATCH_STRIDE | 0x505c |[31:0]-batch_stride |The stride of input data cubes when batches > 1
+D_ENTRY_PER_SLICE | 0x5060 |[13:0]-entry_per_slice |Number of CBUF entries used for one input slice
+D_FETCH_GRAIN | 0x5064 |[11:0]-fetch_grain |Number of slices to be fetched before sending update information to CSC
+D_WEIGHT_FORMAT | 0x5068 |[0]-weight_format |Whether weight is compressed or not
+D_WEIGHT_SIZE_0 | 0x506c |[17:0]-kernel_bytes |The size of one kernel in bytes
+D_WEIGHT_SIZE_1 | 0x5070 |[12:0]-kernel_num |Number of kernels
+D_WEIGHT_RAM_TYPE | 0x5074 |[0]-ram_type |Ram type of weight
+D_WEIGHT_ADDR_HIGH | 0x5078 |[31:0]-high_addr |Higher 32bits of weight address when axi araddr is 64bits
+D_WEIGHT_ADDR_LOW | 0x507c |[31:0]-low_addr |Lower 32bits of weight address
+D_WEIGHT_BYTES | 0x5080 |[31:0]-weight_bytes |Total bytes of Weight
+D_WGS_ADDR_HIGH | 0x5084 |[31:0]-high_addr  |Higher 32bits of wgs address when axi araddr is 64bits
+D_WGS_ADDR_LOW | 0x5088 |[31:0]-low_addr  |Lower 32bits of wgs address
+D_WMB_ADDR_HIGH | 0x508c |[31:0]-high_addr  |Higher 32bits of wmb address when axi araddr is 64bits
+D_WMB_ADDR_LOW | 0x5090 | [31:0]-low_addr |Lower 32bits of wmb address
+D_WMB_BYTES | 0x5094 |[27:0]-wmb_bytes |Total bytes of WMB
+D_MEAN_FORMAT | 0x5098 |[0]-mean_format |Whether mean registers are used or not
+D_MEAN_GLOBAL_0 | 0x509c |[31:16]-mean_gu;[15:0]-mean_ry |Global mean value for red in RGB or Y in YUV Global mean value for green in RGB or U in YUV
+D_MEAN_GLOBAL_1 | 0x50a0 |[31:16]-mean_ax;[15:0]-mean_by |Global mean value for blue in RGB or V in YUV Global mean value for alpha in ARGB/AYUV or X in XRGB
+D_CVT_CFG | 0x50a4 |[9:4]-cvt_truncate;[0]-cvt_en |Enable/disable input data converter in CDMA and number of bits to be truncated in the input data converter
+D_CVT_OFFSET | 0x50a8 |[15:0]-cvt_offset |Offset of input data convertor
+D_CVT_SCALE | 0x50ac |[15:0]-cvt_scale |Scale of input data convertor
+D_CONV_STRIDE | 0x50b0 |[18:16]-conv_y_stride;[2:0]-conv_x_stride |Convolution x stride and convolution y stride
+D_ZERO_PADDING | 0x50b4 |[29:24]-bottom;[20:16]-top;[13:8]-right;[4:0]-left |Left/right/top/bottom padding size
+D_ZERO_PADDING_VALUE | 0x50b8 |[15:0]-pad_value |Padding value
+D_BANK | 0x50bc | [20:16]-weight_bank;[4:0]-data_bank|Number of data banks and weight banks in CBUF
+D_NAN_FLUSH_TO_ZERO | 0x50c0 |[0]-flush_to_zero |Enable/Disable flushing input NaN to zero
+D_NAN_INPUT_DATA_NUM | 0x50c4 |[31:0]-read_only |Count NaN number in input data cube, update per layer
+D_NAN_INPUT_WEIGHT_NUM | 0x50c8 |[31:0]-read_only |Count NaN number in weight kernels, update per layer
+D_INF_INPUT_DATA_NUM | 0x50cc |[31:0]-read_only |Count infinity number in input data cube, update per layer
+D_INF_INPUT_WEIGHT_NUM | 0x50d0 | [31:0]-read_only|Count infinity number in weight kernels, update per layer
+D_PERF_ENABLE | 0x50d4 |[0]-perf_en |Enable/disable performance counter
+D_PERF_DAT_READ_STALL | 0x50d8 |[31:0]-read_only |Count blocking cycles of read request of input data, update per layer
+D_PERF_WT_READ_STALL | 0x50dc |[31:0]-read_only |Count blocking cycles of read request of weight data, update per layer
+D_PERF_DAT_READ_LATENCY | 0x50e0 | [31:0]-read_only|Count total latency cycles of read response of input data, update per layer
+D_PERF_WT_READ_LATENCY | 0x50e4 |[31:0]-read_only |Count total latency cycles of read request of weight data, update per layer
+
+### 3.1.2 使用示例
+
+
+
+
 
 ## 3.2 CACC配置寄存器
 
