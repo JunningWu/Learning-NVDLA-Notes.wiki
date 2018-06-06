@@ -325,6 +325,7 @@ D_PERF_DAT_READ_STALL | 0x50d8 |[31:0]-read_only |Count blocking cycles of read 
 D_PERF_WT_READ_STALL | 0x50dc |[31:0]-read_only |Count blocking cycles of read request of weight data, update per layer
 D_PERF_DAT_READ_LATENCY | 0x50e0 | [31:0]-read_only|Count total latency cycles of read response of input data, update per layer
 D_PERF_WT_READ_LATENCY | 0x50e4 |[31:0]-read_only |Count total latency cycles of read request of weight data, update per layer
+D_CYA | 0x50e8 | --- | ---
 
 ### 3.1.2 使用示例
 
