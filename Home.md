@@ -2,6 +2,10 @@
 
 ### Please Feel FREE to contact me！！！
 
+### Email: junning.wu@ia.ac.cn
+
+### Wechat: Junning_Wu
+
 ### To COPY/DISTRIBUTED these Contents，Please include this line:
 
 {url={https://github.com/JunningWu/Learning-NVDLA-Notes},
