@@ -100,7 +100,9 @@ xilinx-zcu104-2018_2 login:
 
 ![Loged In](https://github.com/JunningWu/Learning-NVDLA-Notes/blob/master/ZCU104/loged_in.png)
 
+5. 按照惯例，Hello World。通过交叉编译器，编译一个简单的hello world程序，打印“Hello World for HAI-1.0”，编译之后将可执行文件a.out拷贝到SD卡，boot分区或者root分区。在终端将sd卡mount到/mnt目录下，直接执行就可以看到输出结果。
 
+![Hello World](https://github.com/JunningWu/Learning-NVDLA-Notes/blob/master/ZCU104/hello_world.png)
 
 
 
