@@ -2,6 +2,9 @@
 
 基于 Xilinx ZCU104开发板，开发一个智能监控摄像头的Demo，第一步基于ARM+DLA实现，最终基于RISCV+DLA实现。姑且成为RvdlaCAM。
 
+**Useful Examples**
+1. [Tincy YOLO: a real-time, low-latency, low-power object detection system running on a Zynq UltraScale+ MPSoC](https://forums.xilinx.com/t5/Xcell-Daily-Blog/Tincy-YOLO-a-real-time-low-latency-low-power-object-detection/ba-p/815840)
+
 ## 7.1 Booting Linux Kernel
 
 ### 7.1.1 Booting with the **pre-built Linux images**
