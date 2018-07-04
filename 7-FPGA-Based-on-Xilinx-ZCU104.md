@@ -110,21 +110,21 @@ xilinx-zcu104-2018_2 login:
 
 ### 7.2.1 NVDLA nv_small memory list
 
-================================================================================
-==RAM<Arch>_<Depth>X<Width>[_Options]<_Mux-Option>_<Rev>
-==
-==Arch        required, physical implementation of the cell:
-==              -PDP  pseudo-dual port SRAM.  Created by double clocking
-==                    a single port RAM.
-==              -DP   true dual port SRAM.  Always has independent read
-==                    and write ports.
-==Depth       required, number of words in the RAM
-==Width       required, number of bits in the RAM
-==Options     GL for all RAMs
-==Mux-Option  Required, fixed width field describing column mux options
-==              - Mn  Column mux specification.
-==Rev         Revision: E2 for DP RAMS, D2 for PDP RAMs
-=================================================================================
+------------------------------------------------------------------------------
+--RAM<Arch>_<Depth>X<Width>[_Options]<_Mux-Option>_<Rev>
+--
+--Arch        required, physical implementation of the cell:
+--              -PDP  pseudo-dual port SRAM.  Created by double clocking
+--                    a single port RAM.
+--              -DP   true dual port SRAM.  Always has independent read
+--                    and write ports.
+--Depth       required, number of words in the RAM
+--Width       required, number of bits in the RAM
+--Options     GL for all RAMs
+--Mux-Option  Required, fixed width field describing column mux options
+--              - Mn  Column mux specification.
+--Rev         Revision: E2 for DP RAMS, D2 for PDP RAMs
+------------------------------------------------------------------------------
 * **RAMDP: Dual-Port SRAM**
 
 The macro is designed to perform read and write operations independently.
@@ -155,7 +155,7 @@ nv_ram_rwsp_128x6.v   |    nv_ram_rwsp_128x6_logic.v   |   RAMDP_128x6_GL_M2_E2 
 nv_ram_rwsp_128x6.v    |   nv_ram_rwsp_128x6_logic.v   |   RAMDP_128x6_GL_M2_E2   |     NV_NVDLA_CDMA_DC_fifo.v | 
 nv_ram_rwsp_128x11.v    |  nv_ram_rwsp_128x11_logic.v  |   RAMDP_128x11_GL_M2_E2  |     NV_NVDLA_CDMA_IMG_fifo.v | 
 nv_ram_rws_16x64.v(16)   |  nv_ram_rws_16x64_logic.v   |   RAMDP_16x64_GL_M1_E2    |  NV_NVDLA_CDMA_shared_buffer.v | 
-nv_ram_rws_256x64.v(64) |   nv_ram_rws_256x64_logic.v        RAMPDP_256x64_GL_M2_E2  |    NV_NVDLA_cbuf.v | 
+nv_ram_rws_256x64.v(64) |   nv_ram_rws_256x64_logic.v   |   RAMPDP_256x64_GL_M2_E2  |    NV_NVDLA_cbuf.v | 
 nv_ram_rws_16x272.v   |    nv_ram_rws_16x272_logic.v   |   RAMDP_16x272_GL_M1_E2   |   NV_NVDLA_CACC_assembly_buffer.v | 
 nv_ram_rws_16x256.v   |   nv_ram_rws_16x256_logic.v  |   RAMDP_16x256_GL_M1_E2    |   NV_NVDLA_CACC_delivery_buffer.v | 
 nv_ram_rwsp_80x14.v  |    nv_ram_rwsp_80x14_logic.v   |    RAMDP_80x14_GL_M2_E2   |   NV_NVDLA_SDP_MRDMA_cq.v | 
