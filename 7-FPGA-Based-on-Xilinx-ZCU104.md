@@ -106,3 +106,61 @@ xilinx-zcu104-2018_2 login:
 
 
 
+## 7.2 A53+NVDLA(Based on ZCU104)
+
+### 7.2.1 NVDLA nv_small memory list
+
+================================================================================
+==RAM<Arch>_<Depth>X<Width>[_Options]<_Mux-Option>_<Rev>
+==
+==Arch        required, physical implementation of the cell:
+==              -PDP  pseudo-dual port SRAM.  Created by double clocking
+==                    a single port RAM.
+==              -DP   true dual port SRAM.  Always has independent read
+==                    and write ports.
+==Depth       required, number of words in the RAM
+==Width       required, number of bits in the RAM
+==Options     GL for all RAMs
+==Mux-Option  Required, fixed width field describing column mux options
+==              - Mn  Column mux specification.
+==Rev         Revision: E2 for DP RAMS, D2 for PDP RAMs
+=================================================================================
+* **RAMDP: Dual-Port SRAM**
+
+The macro is designed to perform read and write operations independently.
+RAMDP is a true dual port high density SRAM, which allows read and write to operate at the same time.
+All write operations are synchronized to the rising edge of write memory clock, CLK_W. The SRAM core is written when WE = ‘1’.
+Read operation is synchronized to the rising edge of the read memory clock, CLK_R. The SRAM core is read when RE = ‘1’. A latch holds the read data whenever RE = ‘0’. There is no write through capability. If the read address matches the write address, read out data may be corrupted.
+
+
+* **RAMPDP: Pseudo-Dual Port SRAM**
+
+The RAMPDP macro behaves like a dual port RAM, but is created by double clocking a single port RAM.
+The RAMPDP behaves like a dual port RAM, but is created by double clocking a single port RAM. It can perform a ‘single read’ (1R), a ‘single write’ (1W) or a ‘read followed by write’ (1R+1W) operation in any given clock cycle. A read operation is performed when the signal RE is active high (RE= ‘1’). The output data will be driven to the output port RD in the same cycle read commands are issued. A latch holds the read data when ‘RE’=0. A write operation is performed when WE is high (WE= ‘1’). The input data must be put on the input data bus WD at the same time with the write command. Note that if the read and write address match during a (1R+1W) operation, i.e. RE=WE=’1’, the read data will contain the previous contents of the RAM (read occurs before write).
+
+|mem | module  | RAM_INST | File |
+|------------- |:-------------:|:-------------:| -----:|                                  
+nv_ram_rws_256x7.v  | nv_ram_rws_256x7_logic.v  | RAMDP_256x7_GL_M2_E2   |  NV_NVDLA_NOCIF_DRAM_READ_cq.v |
+nv_ram_rws_256x3.v  |  nv_ram_rws_256x3_logic.v  |   RAMDP_256x4_GL_M2_E2   | NV_NVDLA_NOCIF_DRAM_WRITE_cq.v | 
+nv_ram_rwst_256x8.v   |  nv_ram_rwst_256x8_logic.v   |  RAMDP_256x8_GL_M2_E2  |  NV_NVDLA_NOCIF_DRAM_READ_cq.v | 
+nv_ram_rwst_256x8.v   |    nv_ram_rwst_256x8_logic.v  |   RAMDP_256x8_GL_M2_E2  |  NV_NVDLA_NOCIF_DRAM_WRITE_cq.v | 
+nv_ram_rwsp_61x65.v |  nv_ram_rwsp_61x65_logic.v  |  RAMPDP_64x66_GL_M1_D2  |  NV_NVDLA_CDP_RDMA_eg.v | 
+nv_ram_rwsthp_80x9.v  | nv_ram_rwsthp_80x9_logic.v  |  RAMDP_80x9_GL_M2_E2   |   NV_NVDLA_CDP_DP_syncfifo.v | 
+nv_ram_rwsthp_60x21.v  |  nv_ram_rwsthp_60x21_logic.v |  RAMDP_60x22_GL_M1_E2  |     NV_NVDLA_CDP_DP_syncfifo.v | 
+nv_ram_rwsthp_80x15.v  | nv_ram_rwsthp_80x15_logic.v  |  RAMDP_80x15_GL_M2_E2  |     NV_NVDLA_CDP_DP_syncfifo.v | 
+nv_ram_rwsthp_19x4.v  |   ------      |         ------            |       NV_NVDLA_CDP_DP_intp.v | 
+nv_ram_rws_128x18.v(8)  |   nv_ram_rws_128x18_logic.v   |  RAMPDP_128x18_GL_M2_D2  |   NV_NVDLA_PDP_CORE_cal2d.v | 
+nv_ram_rwsp_8x65.v    |   nv_ram_rwsp_8x65_logic.v  |  RAMDP_8x66_GL_M1_E2     |     NV_NVDLA_CDMA_wt.v | 
+nv_ram_rwsp_128x6.v   |    nv_ram_rwsp_128x6_logic.v   |   RAMDP_128x6_GL_M2_E2   |      NV_NVDLA_CDMA_WT_fifo.v | 
+nv_ram_rwsp_128x6.v    |   nv_ram_rwsp_128x6_logic.v   |   RAMDP_128x6_GL_M2_E2   |     NV_NVDLA_CDMA_DC_fifo.v | 
+nv_ram_rwsp_128x11.v    |  nv_ram_rwsp_128x11_logic.v  |   RAMDP_128x11_GL_M2_E2  |     NV_NVDLA_CDMA_IMG_fifo.v | 
+nv_ram_rws_16x64.v(16)   |  nv_ram_rws_16x64_logic.v   |   RAMDP_16x64_GL_M1_E2    |  NV_NVDLA_CDMA_shared_buffer.v | 
+nv_ram_rws_256x64.v(64) |   nv_ram_rws_256x64_logic.v        RAMPDP_256x64_GL_M2_E2  |    NV_NVDLA_cbuf.v | 
+nv_ram_rws_16x272.v   |    nv_ram_rws_16x272_logic.v   |   RAMDP_16x272_GL_M1_E2   |   NV_NVDLA_CACC_assembly_buffer.v | 
+nv_ram_rws_16x256.v   |   nv_ram_rws_16x256_logic.v  |   RAMDP_16x256_GL_M1_E2    |   NV_NVDLA_CACC_delivery_buffer.v | 
+nv_ram_rwsp_80x14.v  |    nv_ram_rwsp_80x14_logic.v   |    RAMDP_80x14_GL_M2_E2   |   NV_NVDLA_SDP_MRDMA_cq.v | 
+nv_ram_rwsp_80x65.v    |  nv_ram_rwsp_80x65_logic.v  |   RAMPDP_80x66_GL_M1_E2  |  NV_NVDLA_SDP_MRDMA_EG_din.v | 
+nv_ram_rwsp_160x16.v   |    nv_ram_rwsp_160x16_logic.v   |   RAMPDP_160x16_GL_M2_D2   |  NV_NVDLA_SDP_BRDMA_cq.v | 
+nv_ram_rwsp_160x65.v  |    nv_ram_rwsp_160x65_logic.v   |  RAMPDP_160x65_GL_M2_D2   |  NV_NVDLA_SDP_BRDMA_lat_fifo.v | 
+
+
