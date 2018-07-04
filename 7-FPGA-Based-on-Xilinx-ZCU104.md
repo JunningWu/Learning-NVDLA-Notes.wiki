@@ -110,30 +110,20 @@ xilinx-zcu104-2018_2 login:
 
 ### 7.2.1 NVDLA nv_small memory list
 
+```
 RAM<Arch>_<Depth>X<Width>[_Options]<_Mux-Option>_<Rev>
-
 Arch        required, physical implementation of the cell:
-
               -PDP  pseudo-dual port SRAM.  Created by double clocking
-
                     a single port RAM.
-
               -DP   true dual port SRAM.  Always has independent read
-
                     and write ports.
-
 Depth       required, number of words in the RAM
-
 Width       required, number of bits in the RAM
-
 Options     GL for all RAMs
-
 Mux-Option  Required, fixed width field describing column mux options
-
               - Mn  Column mux specification.
-
 Rev         Revision: E2 for DP RAMS, D2 for PDP RAMs
-
+```
 
 * **RAMDP: Dual-Port SRAM**
 
