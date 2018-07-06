@@ -107,6 +107,50 @@ xilinx-zcu104-2018_2 login:
 
 ![Hello World](https://github.com/JunningWu/Learning-NVDLA-Notes/blob/master/ZCU104/hello_world.png)
 
+### 7.1.2 Running Dense Optical Flow Example
+
+1. Board Setup
+所需材料：HDMI线，ZCU104开发板，USB线，See3CAM_CU30摄像头，Dell U2414H显示器。
+
+接好后的如下图所示。
+![Board Setup](https://github.com/JunningWu/Learning-NVDLA-Notes/blob/master/ZCU104/board_setup_for_of.jpg)
+
+2. 准备SD卡
+将zcu104-rv-ss-2018-2中optical flow示例的相关文件拷入SD卡，设置好开发板的boot方式。
+
+3. 启动并完成准备工作
+系统启动完成之后，将应用程序所需的库文件拷入到相应的文件夹，如下所示
+```
+# cp lib/libopticalflow.so /usr/lib
+# cp gstreamer-1.0/libgstsdxopticalflow.so /usr/lib/gstreamer-1.0
+# cp lib/libgstsdxbase.so /usr/lib/gstreamer-1.0
+# cp lib/libgstsdxallocator.so /usr/lib/gstreamer-1.0
+```
+执行video_cmd -S查看可用的视频源。其中ID=1就是我们接入的USB摄像头。
+```
+root@xilinx:/mnt# video_cmd -S
+VIDEO SOURCE ID VIDEO DEVNODE
+HDMI Input 0 /dev/video2
+USB Webcam 1 /dev/video4
+Virtual Video De 2 /dev/video0
+```
+设置源和目的显示的分辨率以及端口，设置命令如下：
+```
+video_cmd -s 1 -i 1920x1080@UYVY -X //选择USB源，输入分辨率为1920x1080
+video_cmd -d 1 -o 1920x1080@UYVY & //选择HDMI输出，分辨率为1920x1080
+```
+
+3. 启动
+设置完成之后，可以调用gst-launch-1.0命令，执行应用程序。
+
+```
+gst-launch-1.0 v4l2src device=/dev/video4 io-mode=dmabuf ! "video/x-raw, width=1920, height=1080, format=UYVY" ! sdxopticalflow filter-mode=1 ! queue ! kmssink bus-id=b00c0000.v_mix plane-id=31 sync=false
+```
+这里需要设置一下kmssink插件的一些配置信息，这里指定的bus-id指示HDMI，plane-id则指示UYVY格式。之后，你应该能够看到输出如下：
+
+![result for of 01](https://github.com/JunningWu/Learning-NVDLA-Notes/blob/master/ZCU104/result_of_hdmi_01.jpg)
+![result for of 02](https://github.com/JunningWu/Learning-NVDLA-Notes/blob/master/ZCU104/result_of_hdmi_02.jpg)
+
 
 
 ## 7.2 A53+NVDLA(Based on ZCU104)
