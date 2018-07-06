@@ -1,6 +1,6 @@
 # 7. FPGA Based on Xilinx ZCU104
 
-基于 Xilinx ZCU104开发板，开发一个智能监控摄像头的Demo，第一步基于ARM+DLA实现，最终基于RISCV+DLA实现。姑且成为RvdlaCAM。
+基于 Xilinx ZCU104开发板，开发一个智能监控摄像头的Demo，第一步基于ARM+DLA实现，最终基于RISCV+DLA实现。姑且称为RvdlaCAM。
 
 **Useful Examples**
 1. [Tincy YOLO: a real-time, low-latency, low-power object detection system running on a Zynq UltraScale+ MPSoC](https://forums.xilinx.com/t5/Xcell-Daily-Blog/Tincy-YOLO-a-real-time-low-latency-low-power-object-detection/ba-p/815840)
@@ -110,15 +110,18 @@ xilinx-zcu104-2018_2 login:
 ### 7.1.2 Running Dense Optical Flow Example
 
 1. Board Setup
+
 所需材料：HDMI线，ZCU104开发板，USB线，See3CAM_CU30摄像头，Dell U2414H显示器。
 
 接好后的如下图所示。
 ![Board Setup](https://github.com/JunningWu/Learning-NVDLA-Notes/blob/master/ZCU104/board_setup_for_of.jpg)
 
 2. 准备SD卡
+
 将zcu104-rv-ss-2018-2中optical flow示例的相关文件拷入SD卡，设置好开发板的boot方式。
 
 3. 启动并完成准备工作
+
 系统启动完成之后，将应用程序所需的库文件拷入到相应的文件夹，如下所示
 ```
 # cp lib/libopticalflow.so /usr/lib
@@ -141,6 +144,7 @@ video_cmd -d 1 -o 1920x1080@UYVY & //选择HDMI输出，分辨率为1920x1080
 ```
 
 3. 启动
+
 设置完成之后，可以调用gst-launch-1.0命令，执行应用程序。
 
 ```
