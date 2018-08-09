@@ -1006,6 +1006,13 @@ va_list 是一个字符指针，可以理解为指向当前参数的一个指针
 
 
 ## 5.5 ResNet
+本章节添加一下使用VP（希望后面可以在HW上面）对ResNet-18，ResNet-50等不同网络进行仿真的示例。
+### 5.5.1 使用VP仿真ResNet-18
+对于ResNet网络模型的介绍，可以参考kaiminghe大神的论文，也可以在网络上面找相关的解读，这里就不介绍了。说一下使用的ResNet-18的网络架构和prototxt文件。
+下图是使用Netscope图形化的ResNet-18网络结构图。
+
+![ResNet-18](https://github.com/JunningWu/Learning-NVDLA-Notes/blob/master/neural_network/ResNet/ResNet-18.png)
+
 
 
 ## 5.6 VGG-Net
