@@ -1036,8 +1036,21 @@ ResNet-18的Prototxt文件:[ResNet-18-deploy.prototxt](http://ddl.escience.cn/f/
 ```
 由于网络较大，编译过后包括140HWLayers，运行的时间较长。运行结束之后，会输出output.dimg文件，包括1000个分类的概率信息。
 
+![resnet1801_result](https://github.com/JunningWu/Learning-NVDLA-Notes/blob/master/neural_network/ResNet/resnet1801_result.png)
+
 4. 类别判决
 
+找出输出output.dimg中1000个概率信息的最大值，即Top-1.然后，比照Imagenet分类标签文件（[synset_words.txt](http://ddl.escience.cn/f/QPnb)），就可以判别输出是否正确，即图像分类任务是否完成。
+
+测试例采用的图片是一只小狗：
+![Dog](https://github.com/JunningWu/Learning-NVDLA-Notes/blob/master/neural_network/ResNet/dog.jpg)
+
+输出结果为：
+![retriever](https://github.com/JunningWu/Learning-NVDLA-Notes/blob/master/neural_network/ResNet/top1-207.png)
+
+5.  结论
+
+也可以使用其他测试图片来进行尝试。这里感谢[ned-varnica](https://github.com/ned-varnica)提供的Caffemodel和Prototxt，也感谢其在ResNet-18可以正常工作的过程中所做的努力。
 
 
 ## 5.6 VGG-Net
