@@ -1009,9 +1009,34 @@ va_list 是一个字符指针，可以理解为指向当前参数的一个指针
 本章节添加一下使用VP（希望后面可以在HW上面）对ResNet-18，ResNet-50等不同网络进行仿真的示例。
 ### 5.5.1 使用VP仿真ResNet-18
 对于ResNet网络模型的介绍，可以参考kaiminghe大神的论文，也可以在网络上面找相关的解读，这里就不介绍了。说一下使用的ResNet-18的网络架构和prototxt文件。
+
+ResNet-18的Prototxt文件:[ResNet-18-deploy.prototxt](http://ddl.escience.cn/f/QPm0)
+
 下图是使用Netscope图形化的ResNet-18网络结构图。
 
 ![ResNet-18](https://github.com/JunningWu/Learning-NVDLA-Notes/blob/master/neural_network/ResNet/ResNet-18.png)
+
+采用NVDLA VP平台进行ResNet-18仿真的步骤：
+1. 准备工作
+
+根据nvdla.org网站或者[NVDLA-VP-for-Beginners](https://github.com/JunningWu/Learning-NVDLA-Notes/wiki/NVDLA-VP-for-Beginners)搭建NVDLA sw（编译网络模型）和vp（进行仿真）开发环境。
+
+2. 编译ResNet-18
+
+在NVDLA sw开发环境下，采用prebuilt的nvdla_compiler编译ResNet-18的caffemodel（下载地址：[resnet-18.caffemodel](http://ddl.escience.cn/f/QPna)），获得nvdla_runtime需要的可执行文件。如果不想编译，只是完成仿真的话，可以直接下载编译好的文件：[resnet1801.nvdla](http://ddl.escience.cn/f/QPm8)。
+
+3. 使用VP仿真
+
+![NVDAL_VP_Login](https://github.com/JunningWu/Learning-NVDLA-Notes/blob/master/neural_network/NVDAL_VP_Login.png)
+
+启动NVDLA VP仿真平台，登陆进去以后，需要先mount一下设备，然后insert两个内核模块，drm和nvdla。最保险的就是用-h选项，查看一下你checkout的时候nvdla_runtime有哪些新的选项可以调用。直接执行下列命令：
+
+```
+./nvdla_runtime --loadable resnet1801.nvdla --image dog.jpg --normalize 1.0 --mean 104.00698793,116.66876762,122.67891434 --rawdump
+```
+由于网络较大，编译过后包括140HWLayers，运行的时间较长。运行结束之后，会输出output.dimg文件，包括1000个分类的概率信息。
+
+4. 类别判决
 
 
 
