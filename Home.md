@@ -2,7 +2,7 @@
 
 ### Please Feel FREE to contact me！！！
 
-### Email: junning.wu@ia.ac.cn
+### Email: junning.wu@ia.ac.cn or wujunning11@gmail.com
 
 ### Wechat: Junning_Wu
 
