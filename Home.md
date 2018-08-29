@@ -33,4 +33,4 @@
 
 * 6.[Linux Kernel & Driver Development](https://github.com/JunningWu/Learning-NVDLA-Notes/wiki/6.-Linux-Kernel-&-Driver-Development)
 
-* 7.FPGA based on Xilinx ZCU104
+* 7.[FPGA-Based-on-Xilinx-ZCU104](https://github.com/JunningWu/Learning-NVDLA-Notes/wiki/7-FPGA-Based-on-Xilinx-ZCU104)
