@@ -4,7 +4,7 @@
 
 ### Email: junning.wu@ia.ac.cn or wujunning11@gmail.com
 
-### Wechat: Junning_Wu
+### Wechat: casis-wjn
 
 ### To COPY/DISTRIBUTED these Contents，Please include this line:
 
